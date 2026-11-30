@@ -6180,11 +6180,12 @@ type MembershipEmailActionSettingsDto struct {
 
 // MembershipEmailPreferencesDto DTO.
 type MembershipEmailPreferencesDto struct {
-	RegistrationViaEmail  *MembershipEmailActionSettingsDto `json:"registrationViaEmail,omitempty"`
-	VerificationViaEmail  *MembershipEmailActionSettingsDto `json:"verificationViaEmail,omitempty"`
-	PasswordResetViaEmail *MembershipEmailActionSettingsDto `json:"passwordResetViaEmail,omitempty"`
-	InvitationViaEmail    *MembershipEmailActionSettingsDto `json:"invitationViaEmail,omitempty"`
-	DeactivationViaEmail  *MembershipEmailActionSettingsDto `json:"deactivationViaEmail,omitempty"`
+	RegistrationViaEmail    *MembershipEmailActionSettingsDto `json:"registrationViaEmail,omitempty"`
+	VerificationViaEmail    *MembershipEmailActionSettingsDto `json:"verificationViaEmail,omitempty"`
+	PasswordResetViaEmail   *MembershipEmailActionSettingsDto `json:"passwordResetViaEmail,omitempty"`
+	InvitationViaEmail      *MembershipEmailActionSettingsDto `json:"invitationViaEmail,omitempty"`
+	DeactivationViaEmail    *MembershipEmailActionSettingsDto `json:"deactivationViaEmail,omitempty"`
+	PasswordChangedViaEmail *MembershipEmailActionSettingsDto `json:"passwordChangedViaEmail,omitempty"`
 }
 
 // PasswordComplexityDto DTO.
@@ -8725,10 +8726,29 @@ type CheckProjectLanguagesResponse struct {
 	Templates []*TemplateLanguageGapDto `json:"templates,omitempty"`
 }
 
+// AuthenticateResponse DTO.
+type AuthenticateResponse struct {
+	UserId             string            `json:"userId,omitempty"`
+	SessionId          string            `json:"sessionId,omitempty"`
+	UserName           string            `json:"userName,omitempty"`
+	DisplayName        string            `json:"displayName,omitempty"`
+	ReferrerUrl        string            `json:"referrerUrl,omitempty"`
+	BearerToken        string            `json:"bearerToken,omitempty"`
+	RefreshToken       string            `json:"refreshToken,omitempty"`
+	RefreshTokenExpiry string            `json:"refreshTokenExpiry,omitempty"`
+	ProfileUrl         string            `json:"profileUrl,omitempty"`
+	Roles              []string          `json:"roles,omitempty"`
+	Permissions        []string          `json:"permissions,omitempty"`
+	AuthProvider       string            `json:"authProvider,omitempty"`
+	ResponseStatus     *ResponseStatus   `json:"responseStatus,omitempty"`
+	Meta               map[string]string `json:"meta,omitempty"`
+}
+
 // CreateAccountResponse DTO.
 type CreateAccountResponse struct {
 	IdResponse
-	Token string `json:"token,omitempty"`
+	Token string                `json:"token,omitempty"`
+	Auth  *AuthenticateResponse `json:"auth,omitempty"`
 }
 
 // AccountTrustedDevicesResponse DTO.
@@ -10277,6 +10297,25 @@ type GetFolderFilesResponse struct {
 	PublicFolders []*PublicFolderDto                     `json:"publicFolders,omitempty"`
 }
 
+// ImportFileFromLinkResponse DTO.
+type ImportFileFromLinkResponse struct {
+	ResponseBase
+	Path        string   `json:"path,omitempty"`
+	FileName    string   `json:"fileName,omitempty"`
+	SizeBytes   *float64 `json:"sizeBytes,omitempty"`
+	ContentType string   `json:"contentType,omitempty"`
+	Verified    *bool    `json:"verified,omitempty"`
+}
+
+// RequestFileUploadLinkResponse DTO.
+type RequestFileUploadLinkResponse struct {
+	ResponseBase
+	UploadUrl   string `json:"uploadUrl,omitempty"`
+	Method      string `json:"method,omitempty"`
+	ContentType string `json:"contentType,omitempty"`
+	Next        string `json:"next,omitempty"`
+}
+
 // GetCollectionImportResponse DTO.
 type GetCollectionImportResponse struct {
 	ResponseBase
@@ -10583,24 +10622,6 @@ type InspectDiagnosticRedisResponse struct {
 type RunDiagnosticHealthCheckResponse struct {
 	ResponseBase
 	Result *DiagnosticHealthCheckDto `json:"result,omitempty"`
-}
-
-// AuthenticateResponse DTO.
-type AuthenticateResponse struct {
-	UserId             string            `json:"userId,omitempty"`
-	SessionId          string            `json:"sessionId,omitempty"`
-	UserName           string            `json:"userName,omitempty"`
-	DisplayName        string            `json:"displayName,omitempty"`
-	ReferrerUrl        string            `json:"referrerUrl,omitempty"`
-	BearerToken        string            `json:"bearerToken,omitempty"`
-	RefreshToken       string            `json:"refreshToken,omitempty"`
-	RefreshTokenExpiry string            `json:"refreshTokenExpiry,omitempty"`
-	ProfileUrl         string            `json:"profileUrl,omitempty"`
-	Roles              []string          `json:"roles,omitempty"`
-	Permissions        []string          `json:"permissions,omitempty"`
-	AuthProvider       string            `json:"authProvider,omitempty"`
-	ResponseStatus     *ResponseStatus   `json:"responseStatus,omitempty"`
-	Meta               map[string]string `json:"meta,omitempty"`
 }
 
 // GetAccessTokenResponse DTO.
@@ -12316,6 +12337,8 @@ type UpdateAuthorizationSettings struct {
 	RequireEmailVerification     *bool                        `json:"requireEmailVerification,omitempty"`
 	VerificationCallback         string                       `json:"verificationCallback,omitempty"`
 	WelcomeEmailTemplate         string                       `json:"welcomeEmailTemplate,omitempty"`
+	AllowPasswordChangedEmail    *bool                        `json:"allowPasswordChangedEmail,omitempty"`
+	PasswordChangedEmailTemplate string                       `json:"passwordChangedEmailTemplate,omitempty"`
 	Bindings                     []*MembershipTokenBindingDto `json:"bindings,omitempty"`
 	BindingsEvent                string                       `json:"bindingsEvent,omitempty"`
 	MinLength                    float64                      `json:"minLength,omitempty"`
@@ -14723,6 +14746,14 @@ type MakeFolderPublicRequest struct {
 	Path               string `json:"path,omitempty"`
 }
 
+// CommitFileUploadLink DTO.
+type CommitFileUploadLink struct {
+	CodeMashRequestBase
+	FilesIntegrationId string `json:"filesIntegrationId,omitempty"`
+	Path               string `json:"path,omitempty"`
+	FileName           string `json:"fileName,omitempty"`
+}
+
 // GetFile DTO.
 type GetFile struct {
 	CodeMashRequestBase
@@ -14735,6 +14766,24 @@ type GetFolderFiles struct {
 	CodeMashListPaginationRequestBase
 	FilesIntegrationId string `json:"filesIntegrationId,omitempty"`
 	Path               string `json:"path,omitempty"`
+}
+
+// ImportFileFromLink DTO.
+type ImportFileFromLink struct {
+	CodeMashRequestBase
+	FilesIntegrationId string `json:"filesIntegrationId,omitempty"`
+	Url                string `json:"url,omitempty"`
+	Path               string `json:"path,omitempty"`
+	FileName           string `json:"fileName,omitempty"`
+}
+
+// RequestFileUploadLink DTO.
+type RequestFileUploadLink struct {
+	CodeMashRequestBase
+	FilesIntegrationId string   `json:"filesIntegrationId,omitempty"`
+	Path               string   `json:"path,omitempty"`
+	FileContentType    string   `json:"fileContentType,omitempty"`
+	ExpirationSeconds  *float64 `json:"expirationSeconds,omitempty"`
 }
 
 // CreateCollectionImport DTO.
