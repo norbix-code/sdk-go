@@ -2318,6 +2318,16 @@ type GetSignedUrlResponse struct {
 	Url string `json:"url,omitempty"`
 }
 
+// ImportFileFromUrlResponse DTO.
+type ImportFileFromUrlResponse struct {
+	ResponseBase
+	Path        string   `json:"path,omitempty"`
+	FileName    string   `json:"fileName,omitempty"`
+	SizeBytes   *float64 `json:"sizeBytes,omitempty"`
+	ContentType string   `json:"contentType,omitempty"`
+	Verified    *bool    `json:"verified,omitempty"`
+}
+
 // ListFilesResponse DTO.
 type ListFilesResponse struct {
 	ResponseBase
@@ -2493,6 +2503,25 @@ type GetFolderFilesResponse struct {
 	List          PaginatedResponse[*FileResourceRefDto] `json:"list,omitempty"`
 	Folders       []string                               `json:"folders,omitempty"`
 	PublicFolders []*PublicFolderDto                     `json:"publicFolders,omitempty"`
+}
+
+// ImportFileFromLinkResponse DTO.
+type ImportFileFromLinkResponse struct {
+	ResponseBase
+	Path        string   `json:"path,omitempty"`
+	FileName    string   `json:"fileName,omitempty"`
+	SizeBytes   *float64 `json:"sizeBytes,omitempty"`
+	ContentType string   `json:"contentType,omitempty"`
+	Verified    *bool    `json:"verified,omitempty"`
+}
+
+// RequestFileUploadLinkResponse DTO.
+type RequestFileUploadLinkResponse struct {
+	ResponseBase
+	UploadUrl   string `json:"uploadUrl,omitempty"`
+	Method      string `json:"method,omitempty"`
+	ContentType string `json:"contentType,omitempty"`
+	Next        string `json:"next,omitempty"`
 }
 
 // GetCollectionImportResponse DTO.
@@ -3558,6 +3587,17 @@ type GetSignedUrlRequest struct {
 	ExpirationSeconds  *float64 `json:"expirationSeconds,omitempty"`
 }
 
+// ImportFileFromUrlRequest DTO.
+type ImportFileFromUrlRequest struct {
+	CodeMashRequestBase
+	FilesIntegrationId string `json:"filesIntegrationId,omitempty"`
+	Url                string `json:"url,omitempty"`
+	Path               string `json:"path,omitempty"`
+	FileName           string `json:"fileName,omitempty"`
+	OwnerUserId        string `json:"ownerUserId,omitempty"`
+	ReassignOwner      *bool  `json:"reassignOwner,omitempty"`
+}
+
 // ListFilesRequest DTO.
 type ListFilesRequest struct {
 	CodeMashListPaginationRequestBase
@@ -3965,6 +4005,14 @@ type MakeFolderPublicRequest struct {
 	Path               string `json:"path,omitempty"`
 }
 
+// CommitFileUploadLink DTO.
+type CommitFileUploadLink struct {
+	CodeMashRequestBase
+	FilesIntegrationId string `json:"filesIntegrationId,omitempty"`
+	Path               string `json:"path,omitempty"`
+	FileName           string `json:"fileName,omitempty"`
+}
+
 // GetFile DTO.
 type GetFile struct {
 	CodeMashRequestBase
@@ -3977,6 +4025,24 @@ type GetFolderFiles struct {
 	CodeMashListPaginationRequestBase
 	FilesIntegrationId string `json:"filesIntegrationId,omitempty"`
 	Path               string `json:"path,omitempty"`
+}
+
+// ImportFileFromLink DTO.
+type ImportFileFromLink struct {
+	CodeMashRequestBase
+	FilesIntegrationId string `json:"filesIntegrationId,omitempty"`
+	Url                string `json:"url,omitempty"`
+	Path               string `json:"path,omitempty"`
+	FileName           string `json:"fileName,omitempty"`
+}
+
+// RequestFileUploadLink DTO.
+type RequestFileUploadLink struct {
+	CodeMashRequestBase
+	FilesIntegrationId string   `json:"filesIntegrationId,omitempty"`
+	Path               string   `json:"path,omitempty"`
+	FileContentType    string   `json:"fileContentType,omitempty"`
+	ExpirationSeconds  *float64 `json:"expirationSeconds,omitempty"`
 }
 
 // CreateCollectionImport DTO.
