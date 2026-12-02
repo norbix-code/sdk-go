@@ -3109,7 +3109,8 @@ type PaymentOrderEventDto struct {
 // MembershipIntegrationDto DTO.
 type MembershipIntegrationDto struct {
 	IntegrationDto
-	Provider MembershipProvider `json:"provider,omitempty"`
+	Provider    MembershipProvider `json:"provider,omitempty"`
+	CallbackUrl string             `json:"callbackUrl,omitempty"`
 }
 
 // AppleSignInMembershipIntegrationDto DTO.
@@ -4997,6 +4998,8 @@ type PublicSocialSignInDto struct {
 	Provider    string `json:"provider,omitempty"`
 	DisplayName string `json:"displayName,omitempty"`
 	StartPath   string `json:"startPath,omitempty"`
+	StartUrl    string `json:"startUrl,omitempty"`
+	CallbackUrl string `json:"callbackUrl,omitempty"`
 }
 
 // PublicPasswordPolicyDto DTO.

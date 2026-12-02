@@ -846,6 +846,8 @@ type PublicSocialSignInDto struct {
 	Provider    string `json:"provider,omitempty"`
 	DisplayName string `json:"displayName,omitempty"`
 	StartPath   string `json:"startPath,omitempty"`
+	StartUrl    string `json:"startUrl,omitempty"`
+	CallbackUrl string `json:"callbackUrl,omitempty"`
 }
 
 // PublicPasswordPolicyDto DTO.
