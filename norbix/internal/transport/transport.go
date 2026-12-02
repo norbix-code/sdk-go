@@ -409,11 +409,14 @@ func pow2(n int) float64 {
 // project id and a non-PROD env go into the query (?projectId=…&env=…),
 // followed by query in order; empty values are left out.
 //
-// A link stays on the shared API host, never the project's own host: the
-// gateway's social sign-in callback returns to the shared host and its nonce
-// cookie is host-only.
+// A link goes to the same host as the API calls (apiBase): the project's own
+// host wherever the address serves one. The gateway runs the social sign-in
+// start and its callback there (one host, so its host-only cookie comes
+// back). The shared host is one region, and its region gate refuses a
+// project of another region (CM-ERRORS-PROJECTS-040) before the start runs
+// (support case sup_5mQE).
 func (t *Transport) NavigationURL(target Target, path string, pathParams map[string]string, query [][2]string) (string, error) {
-	base := t.sharedAPIBase()
+	base := t.apiBase()
 	version := t.Cfg.APIVersion
 	if target == TargetHub {
 		base = t.Cfg.BaseURLHub

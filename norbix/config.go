@@ -85,8 +85,8 @@ func ProjectHostLabel(projectID string) (label string, ok bool) {
 //	https://pr-<hex of another project>.api.customer.com      -> https://pr-<hex>.api.customer.com
 //	anything else (https://api.customer.com, localhost, ...)  -> as given
 //
-// shared is the address without a project label; the social sign-in link is
-// built on it. With a project id that is not a Norbix id, project is shared.
+// shared is the address without a project label. API calls and the social
+// sign-in link use project. With a project id that is not a Norbix id, project is shared.
 // Scheme, port and path are kept. Hub calls are not affected. It never panics.
 func ProjectAPIBaseURL(baseURL, projectID string) (project, shared string) {
 	return transport.ProjectAPIBaseURL(baseURL, projectID)
