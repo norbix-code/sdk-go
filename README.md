@@ -156,8 +156,10 @@ The placeholder is `norbix.ProjectHostLabelPlaceholder`.
 - `norbix-project-id` is still sent on every call.
 - Hub calls stay on `hub.norbix.ai` (or `<region>.hub.norbix.ai`, or your own
   Hub URL).
-- The social sign-in link (`SocialSignInURL`) stays on the shared API host
-  (the address without the project label).
+- The social sign-in link (`SocialSignInURL`, `BeginSocialSignIn`) starts on
+  the project host too: the gateway runs the start and its callback there.
+  (Before 2026-12 it was on the shared host, whose region gate refused a
+  project of another region with `CM-ERRORS-PROJECTS-040`.)
 - A project id that is not a Norbix project id (a test id such as `p1`) keeps
   the shared host, or `<region>.api.norbix.ai` with a region.
 
@@ -380,52 +382,142 @@ FunctionId}, InvocationType}`; a Workflow action is
 
 Project users can sign in with Google, Apple, Microsoft, GitHub, Facebook, X or
 Okta. The project's enabled providers are in the public config
-(`client.API.Public.GetPublicProjectConfig` → `auth.socialSignIn`: `provider`,
-`displayName`, `startPath`).
+(`client.API.Public.GetPublicProjectConfig` → `auth.socialSignIn`:
+`provider`, `displayName`, `startPath`, `startUrl`, `callbackUrl` —
+`dtos.PublicSocialSignInDto`).
+
+How it runs: the browser goes to the **start URL** on the project's own API
+host (`https://pr-<32 hex>.api.norbix.ai/v3/membership/auth/social/<provider>?projectId=…`),
+the gateway sends it to the provider, the provider sends it back to the
+gateway's callback, and the gateway sends it to **your return page** with
+`?code=…&provider=…` (or `?error=…`). Your server trades the code for a token
+with one call. The code lasts 2 minutes and works once.
+
+#### Web app with a server (net/http, Gin, Echo, …)
+
+`BeginSocialSignIn` / `CompleteSocialSignIn` do the whole job with PKCE:
 
 ```go
 m := client.API.Membership
+// session(r) stands for your own server-side session store (gorilla/sessions, scs, …).
 
-// 1. PKCE: keep the verifier (memory on a device, the session on a server); only the challenge travels.
-pkce, err := api.NewPKCE()
-// Send the browser (on a phone: the system browser) here. Not a call: it redirects.
-startURL, err := m.SocialSignInURLWithOptions("google", api.SocialSignInOptions{
-	ReturnURL: "https://app.example.com/oauth/callback", CodeChallenge: pkce.CodeChallenge})
+// GET /login/google — send the browser to the start URL, keep the verifier in the session.
+http.HandleFunc("/login/google", func(w http.ResponseWriter, r *http.Request) {
+	start, err := m.BeginSocialSignIn("google", "", "https://app.example.com/oauth/callback")
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	session(r).Set("norbix_pkce", start.CodeVerifier) // your server-side session; never a URL
+	http.Redirect(w, r, start.URL, http.StatusFound)
+})
 
-// 2. The return page gets ?code=…&provider=google (or ?error=…). Trade the code within 2 minutes:
-var token dtos.SocialSignInTokenResponse
-err = m.ExchangeSocialSignInCode(ctx, "google",
-	map[string]any{"code": code, "codeVerifier": pkce.CodeVerifier}, &token)
-// token.BearerToken: the project JWT (14 days, no refresh token)
+// GET /oauth/callback — the return page: trade the code.
+http.HandleFunc("/oauth/callback", func(w http.ResponseWriter, r *http.Request) {
+	verifier := session(r).Pop("norbix_pkce")
+	res, err := m.CompleteSocialSignIn(r.Context(), r.URL.RawQuery, verifier, "")
+	if err != nil { // a refused exchange: CM-ERRORS-MEMBERSHIP-051 / -058
+		http.Redirect(w, r, "/login?error=exchange_failed", http.StatusFound)
+		return
+	}
+	if res.Error != "" {
+		http.Redirect(w, r, "/login?error="+url.QueryEscape(res.Error), http.StatusFound)
+		return
+	}
+	// res.Token: BearerToken (14 days, no refresh token), UserId, DisplayName, ExpiresAt.
+	// Keep it in your own session; call Norbix as the user with that bearer token.
+	session(r).Set("norbix_token", res.Token.BearerToken)
+	http.Redirect(w, r, "/", http.StatusFound)
+})
+```
 
-// Link another provider to the signed-in user (yourself only):
+- `BeginSocialSignIn(provider, mode, returnURL)` → `api.SocialSignInStart{URL, CodeVerifier}`.
+  The URL carries the project id, a non-PROD env, `mode`, `returnUrl` and the
+  PKCE `codeChallenge`. No call.
+- `CompleteSocialSignIn(ctx, returnURLOrQuery, codeVerifier, provider)` reads
+  `code`, `provider`, `intent`, `error` from the return URL (or only its
+  query) and gives an `api.SocialSignInResult` with exactly one of: `Token`
+  (signed in, `SignedIn()`), `Error` (no call made), or `LinkCode` (an
+  `intent=link` return; no call made — finish it with `LinkIdentity`, below).
+  No code and no error is `Error == "no_code"`. A refused exchange is an error
+  (`*errors.Error`, codes below). `provider` is used only when the return names none.
+- `returnURL` must be absolute `https` (`http` only on `localhost`) and its
+  origin must be in the project's allowed origins (CORS) or be the project's
+  hosted Admin Portal. `""` uses the OAuth mode's **Callback URL** (set per
+  integration in Cloud). A refused `returnUrl` sends the browser to the mode's
+  failure page with `error=return_url_not_allowed`.
+- Keep the verifier on the server (the session). The start is also tied to the
+  browser by a short `HttpOnly` cookie, so the return must come back in the
+  same browser.
+- The building blocks are still public: `SocialSignInURL(provider, mode, returnURL)`,
+  `SocialSignInURLWithOptions` (with `CodeChallenge`), `api.NewPKCE()` (S256)
+  and `ExchangeSocialSignInCode(ctx, provider, {"code", "codeVerifier"}, &dtos.SocialSignInTokenResponse{})`.
+  `api.ParseSocialSignInReturn(url)` only reads a return URL.
+- A plain link works too: `startUrl` from the public config plus
+  `&returnUrl=…` (no PKCE). Then call `CompleteSocialSignIn(ctx, query, "", "")`:
+  a code started without a challenge must be exchanged without a verifier.
+- The exchange sends no credentials, even when the client has a key or a JWT:
+  the gateway refuses an old token on any route, and the exchange is how a
+  user signs in again.
+
+#### The redirect URI to register at the provider
+
+Register the gateway's callback, not your return page, in the provider's
+console (Google: "Authorized redirect URIs"; Apple: the Services ID "Return
+URLs", plus the project host under "Domains and Subdomains"):
+
+```
+https://pr-<32 hex>.api.norbix.ai/v3/membership/auth/social/<provider>/callback/<projectId>/<ENV>
+```
+
+One per environment that signs users in (`PROD`, `TEST`, …). Read it, ready to
+copy, from Cloud (each integration), from the Hub
+(`client.Hub.Membership.GetMembershipIntegration` → `item.callbackUrl`,
+`dtos.MembershipIntegrationDto.CallbackUrl`) or from the public config
+(`auth.socialSignIn[].callbackUrl`). An environment with no integration of its
+own uses the PROD one, so the PROD OAuth client must also register that
+environment's URI.
+
+#### Errors
+
+On the return page (`error=`): `access_denied` (or another provider error),
+`email_in_use`, `invite_only`, `user_blocked`, `state_mismatch` (the return
+came back in another browser, or the cookie was lost),
+`return_url_not_allowed`, `provider_not_available`,
+`integration_not_configured`, `provider_error`, `account_not_ready`,
+`no_users_database`, `sign_in_refused`, `no_code`.
+
+At the start (JSON, the browser shows it): `CM-ERRORS-MEMBERSHIP-050` (the
+mode does not exist), `-052` (`returnUrl` refused and the mode has no failure
+page), `-059` (the challenge is not a 43-character S256).
+
+From the exchange: `CM-ERRORS-MEMBERSHIP-051` (code used, expired or
+unknown), `-058` (PKCE: `context.Reason` `verifier_missing`, `verifier_wrong`
+or `challenge_missing`; the code is used up — start again). From the link:
+`-055` (409, the provider account belongs to another user), `-056` (403, not
+yourself).
+
+#### Link another provider to the signed-in user
+
+```go
 var start dtos.StartLinkIdentityResponse
 linkPKCE, err := api.NewPKCE()
 err = m.StartLinkIdentity(ctx, "usr_…", map[string]any{"provider": "github",
 	"returnUrl": "https://app.example.com/settings", "codeChallenge": linkPKCE.CodeChallenge}, &start)
-// send the browser to start.AuthorizeUrl; it comes back with ?intent=link&code=…
-err = m.LinkIdentity(ctx, "usr_…", map[string]any{"code": linkCode, "codeVerifier": linkPKCE.CodeVerifier}, nil)
+// send the browser to start.AuthorizeUrl; it comes back with ?code=…&provider=github&intent=link
+back, err := m.CompleteSocialSignIn(ctx, returnURL, linkPKCE.CodeVerifier, "") // back.LinkCode, no call
+err = m.LinkIdentity(ctx, "usr_…", map[string]any{"code": back.LinkCode, "codeVerifier": linkPKCE.CodeVerifier}, nil)
 ```
 
-- `SocialSignInURL(provider, mode, returnURL)` puts the project id and a
-  non-PROD env in the query, because a navigation sends no headers. The start
-  and the provider callback have no call method.
-- `ExchangeSocialSignInCode` sends no credentials, even when the client has
-  a key or a JWT: the gateway refuses an old token on any route, and the
-  exchange is how a user signs in again.
-- `LinkIdentity` now takes `{"code": …}` (the link code); the old `provider` /
-  `providerToken` body is gone.
-- PKCE (S256) is optional but strongly recommended: `api.NewPKCE()` gives
-  `CodeVerifier` and `CodeChallenge` (32 random bytes, base64url). A code
-  started with a challenge needs its verifier; a verifier for a code started
-  without one is refused too.
-- Refusals: `CM-ERRORS-MEMBERSHIP-051` (code used, expired or unknown), `-055`
-  (409, the provider account belongs to another user), `-056` (403, not
-  yourself), `-058` (PKCE: `context.Reason` `verifier_missing`,
-  `verifier_wrong` or `challenge_missing`; the code is used up — start
-  again), `-059` (the challenge is not a 43-character S256). A refused
-  `returnUrl` sends the browser to the mode's failure page with
-  `error=return_url_not_allowed`.
+`LinkIdentity` takes `{"code": …}` (the link code); the old `provider` /
+`providerToken` body is gone.
+
+#### Native apps
+
+This SDK is for servers. An iOS, Android, React Native or Flutter app signs in
+with its own Norbix mobile SDK, in the system browser auth session, with an
+OAuth mode whose Callback URL is the app's own URL (`mode=ios`) — not with
+`returnUrl`, which must be https.
 
 ### Database: nested fields, expanded references, files by id
 
