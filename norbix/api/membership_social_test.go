@@ -298,3 +298,29 @@ func TestParseSocialSignInReturnDecodesAndIgnoresUnknownAndEmptyValues(t *testin
 		t.Errorf("got %#v", got)
 	}
 }
+
+func TestParseSocialSignInReturnReadsAQueryThatHoldsAURLValue(t *testing.T) {
+	for _, back := range []string{
+		"next=https://app.test/x&code=c1&provider=google",
+		"?next=https://app.test/x&code=c1&provider=google",
+		"https://app.test/cb?next=https://app.test/x&code=c1&provider=google",
+		"/cb?next=https%3A%2F%2Fapp.test%2Fx&code=c1&provider=google",
+	} {
+		if got := ParseSocialSignInReturn(back); got != (SocialSignInReturn{Code: "c1", Provider: "google"}) {
+			t.Errorf("%q: got %#v", back, got)
+		}
+	}
+}
+
+func TestCompleteSocialSignInExchangesTheCodeOfABareQueryWithAURLValue(t *testing.T) {
+	m, calls := exchangeServer(t, `{"bearerToken":"a.b.c"}`)
+
+	res, err := m.CompleteSocialSignIn(context.Background(),
+		"next=https://app.test/x&code=c1&provider=google", testVerifier, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual((*calls)[0].body, map[string]any{"code": "c1", "codeVerifier": testVerifier}) || !res.SignedIn() {
+		t.Errorf("body %#v, result %#v", (*calls)[0].body, res)
+	}
+}

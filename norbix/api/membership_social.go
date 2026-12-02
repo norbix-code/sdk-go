@@ -80,6 +80,8 @@ func NewPKCE() (PKCEPair, error) {
 	return PKCEPair{CodeVerifier: verifier, CodeChallenge: challenge}, err
 }
 
+var urlStart = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://`)
+
 var pkceVerifier = regexp.MustCompile(`^[A-Za-z0-9\-._~]{43,128}$`)
 
 // PKCEChallenge is the S256 challenge of a verifier: base64url (no padding)
@@ -140,10 +142,14 @@ type SocialSignInReturn struct {
 // gives an empty SocialSignInReturn.
 func ParseSocialSignInReturn(returnURLOrQuery string) SocialSignInReturn {
 	text, _, _ := strings.Cut(returnURLOrQuery, "#")
-	if _, query, ok := strings.Cut(text, "?"); ok {
-		text = query
-	} else if strings.Contains(text, "://") {
-		text = ""
+	// A URL (scheme:// or a path) has its query after the first "?"; a
+	// leading "?" starts a bare query; anything else is the query itself (it
+	// may hold "://" in a value such as next=https://…).
+	switch {
+	case strings.HasPrefix(text, "?"):
+		text = text[1:]
+	case strings.HasPrefix(text, "/") || urlStart.MatchString(text):
+		_, text, _ = strings.Cut(text, "?")
 	}
 	values, _ := url.ParseQuery(text)
 	first := func(key string) string {
