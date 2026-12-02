@@ -209,7 +209,9 @@ func TestProjectHostTheAPIOnlyClientUsesTheProjectHost(t *testing.T) {
 	wantPrefix(t, rec.url, virginiaHost)
 }
 
-func TestProjectHostTheSocialSignInLinkStaysOnTheSharedHost(t *testing.T) {
+// The gateway runs the start and its callback on the project host; the
+// shared host's region gate would refuse a project of another region.
+func TestProjectHostTheSocialSignInLinkStartsOnTheProjectHost(t *testing.T) {
 	c, _ := hostClient(t, hostOpts(Options{ProjectID: virginia, APIKey: "k"}))
 
 	link, err := c.API.Membership.SocialSignInURL("google", "", "")
@@ -217,9 +219,8 @@ func TestProjectHostTheSocialSignInLinkStaysOnTheSharedHost(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	wantPrefix(t, link, "https://api.norbix.ai/v3/membership/auth/social/google?")
-	if !strings.Contains(link, "projectId="+virginia) {
-		t.Errorf("link %q does not carry the project id", link)
+	if want := virginiaHost + "v3/membership/auth/social/google?projectId=" + virginia; link != want {
+		t.Errorf("link = %q; want %q", link, want)
 	}
 }
 
@@ -265,7 +266,9 @@ func TestProjectHostARegionWithAnIDThatDoesNotDecodeKeepsTheRegionalHost(t *test
 	wantHeader(t, rec, "nb-region", "nb-eu-germany")
 }
 
-func TestProjectHostTheSocialSignInLinkUsesTheRegionalSharedHost(t *testing.T) {
+// The case of sup_5mQE: a Frankfurt project. No region label, no header: the
+// project host's DNS record names the region.
+func TestProjectHostTheSocialSignInLinkOfARegionalProjectStartsOnItsProjectHost(t *testing.T) {
 	c, _ := hostClient(t, hostOpts(Options{ProjectID: germany, APIKey: "k", Region: "nb-eu-germany"}))
 
 	link, err := c.API.Membership.SocialSignInURL("google", "", "")
@@ -273,7 +276,9 @@ func TestProjectHostTheSocialSignInLinkUsesTheRegionalSharedHost(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	wantPrefix(t, link, "https://nb-eu-germany.api.norbix.ai/")
+	if want := germanyHost + "v3/membership/auth/social/google?projectId=" + germany; link != want {
+		t.Errorf("link = %q; want %q", link, want)
+	}
 }
 
 func TestProjectHostAnotherAddressIsUsedAsGiven(t *testing.T) {
@@ -335,7 +340,7 @@ func TestProjectHostANorbixAPIAddressWrittenOutGoesToTheProjectHost(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantPrefix(t, link, "https://nb-eu-germany.api.norbix.ai/")
+	wantPrefix(t, link, germanyHost+"v3/membership/auth/social/google?")
 }
 
 const customerTemplate = "https://{projectHostLabel}.api.customer.com"
@@ -361,7 +366,7 @@ func TestProjectHostATemplateIsFilledAndFollowsSetScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantPrefix(t, link, "https://api.customer.com/v3/")
+	wantPrefix(t, link, "https://pr-184336d00e2141c3be5138e8dcf52e81.api.customer.com/v3/membership/auth/social/google?")
 
 	hubCall(t, c)
 	wantPrefix(t, rec.url, "https://hub.customer.com/")
@@ -403,7 +408,7 @@ func TestProjectHostAPastedProjectHostFollowsTheClientsProject(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantPrefix(t, link, "https://api.customer.com/")
+	wantPrefix(t, link, "https://pr-184336d00e2141c3be5138e8dcf52e81.api.customer.com/")
 }
 
 func TestProjectHostAPlainAddressIsUsedAsGiven(t *testing.T) {

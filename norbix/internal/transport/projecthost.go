@@ -94,8 +94,8 @@ func ProjectHostLabel(projectID string) (label string, ok bool) {
 //     (the project's DNS record follows its region);
 //   - any other address is used as given.
 //
-// shared is the same address without a project label (browser links such as
-// the social sign-in link are built on it). With a project id that is not a
+// shared is the same address without a project label. API calls and browser
+// links such as the social sign-in link use project. With a project id that is not a
 // Norbix id, project is shared. Scheme, port and path are kept; no trailing
 // slash is added. It never panics.
 func ProjectAPIBaseURL(baseURL, projectID string) (project, shared string) {
@@ -149,11 +149,4 @@ func withHost(u *url.URL, hostname string) string {
 func (t *Transport) apiBase() string {
 	project, _ := ProjectAPIBaseURL(t.Cfg.BaseURLAPI, t.Cfg.ProjectID)
 	return project
-}
-
-// sharedAPIBase is Cfg.BaseURLAPI without a project label, the host of
-// browser links (NavigationURL).
-func (t *Transport) sharedAPIBase() string {
-	_, shared := ProjectAPIBaseURL(t.Cfg.BaseURLAPI, t.Cfg.ProjectID)
-	return shared
 }
