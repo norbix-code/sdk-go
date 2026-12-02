@@ -1,12 +1,16 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"net/url"
 	"regexp"
+	"strings"
 
+	"github.com/norbix-code/sdk-go/v2/norbix/api/dtos"
 	"github.com/norbix-code/sdk-go/v2/norbix/internal/transport"
 )
 
@@ -86,4 +90,133 @@ func PKCEChallenge(verifier string) (string, error) {
 	}
 	sum := sha256.Sum256([]byte(verifier))
 	return base64.RawURLEncoding.EncodeToString(sum[:]), nil
+}
+
+// SocialSignInStart is where to send the browser and the PKCE verifier to
+// keep (BeginSocialSignIn).
+type SocialSignInStart struct {
+	// URL is the start URL on the project's own API host, with codeChallenge.
+	URL string
+	// CodeVerifier is kept server-side (the user's session) or in memory;
+	// never put it in a URL. Pass it to CompleteSocialSignIn.
+	CodeVerifier string
+}
+
+// BeginSocialSignIn starts a social sign-in with PKCE in one step (not a
+// call): a fresh verifier (NewPKCE) and the start URL
+// (SocialSignInURLWithOptions) carrying its challenge. Send the browser to
+// URL; keep CodeVerifier where the return comes back to (a web server: the
+// user's session) and pass it to CompleteSocialSignIn. mode is the
+// integration's OAuth mode ("" = the only mode, else the first by name);
+// returnURL is the return page, absolute https (http only on localhost) on an
+// allowed origin ("" = the mode's pages).
+func (m *MembershipModule) BeginSocialSignIn(provider, mode, returnURL string) (SocialSignInStart, error) {
+	pair, err := NewPKCE()
+	if err != nil {
+		return SocialSignInStart{}, err
+	}
+	link, err := m.SocialSignInURLWithOptions(provider, SocialSignInOptions{
+		Mode: mode, ReturnURL: returnURL, CodeChallenge: pair.CodeChallenge,
+	})
+	if err != nil {
+		return SocialSignInStart{}, err
+	}
+	return SocialSignInStart{URL: link, CodeVerifier: pair.CodeVerifier}, nil
+}
+
+// SocialSignInReturn is what the gateway put on the return URL of a social
+// sign-in or a link: ?code=…&provider=…[&intent=link], or ?error=….
+type SocialSignInReturn struct {
+	Code     string
+	Provider string
+	// IsLink is true for intent=link (a link identity return).
+	IsLink bool
+	Error  string
+}
+
+// ParseSocialSignInReturn reads a return URL, or only its query (with or
+// without "?"). Unknown parameters are ignored, an empty value counts as
+// missing and the fragment is ignored. It never fails: a query it cannot read
+// gives an empty SocialSignInReturn.
+func ParseSocialSignInReturn(returnURLOrQuery string) SocialSignInReturn {
+	text, _, _ := strings.Cut(returnURLOrQuery, "#")
+	if _, query, ok := strings.Cut(text, "?"); ok {
+		text = query
+	} else if strings.Contains(text, "://") {
+		text = ""
+	}
+	values, _ := url.ParseQuery(text)
+	first := func(key string) string {
+		for _, v := range values[key] {
+			if v != "" {
+				return v
+			}
+		}
+		return ""
+	}
+	return SocialSignInReturn{
+		Code:     first("code"),
+		Provider: first("provider"),
+		IsLink:   first("intent") == "link",
+		Error:    first("error"),
+	}
+}
+
+// SocialSignInResult is the outcome of CompleteSocialSignIn: exactly one of
+// Token (signed in), LinkCode (a link return) or Error is set.
+type SocialSignInResult struct {
+	// Provider is the provider the return names.
+	Provider string
+	// Token is the exchange answer: BearerToken (14 days, no refresh
+	// token), UserId, DisplayName, ExpiresAt, Meta["credentialVersion"].
+	Token *dtos.SocialSignInTokenResponse
+	// LinkCode is the one-time code of a link return (intent=link). Finish it
+	// as the signed-in user with LinkIdentity. No call was made.
+	LinkCode string
+	// Error is the return's error value (access_denied, email_in_use,
+	// state_mismatch, …) or "no_code". No call was made.
+	Error string
+}
+
+// SignedIn reports whether the exchange gave a token.
+func (r SocialSignInResult) SignedIn() bool { return r.Token != nil }
+
+// CompleteSocialSignIn finishes a social sign-in on the return page. It reads
+// code, provider, intent and error from the return URL (or only its query):
+//
+//   - error=… → Result.Error, no call;
+//   - intent=link → Result.LinkCode, no call (finish it with LinkIdentity);
+//   - a code → one ExchangeSocialSignInCode (no credentials) → Result.Token;
+//   - no code and no error → Result.Error "no_code".
+//
+// codeVerifier is the one from BeginSocialSignIn; "" when the start had no
+// challenge (a plain link). provider is used only when the return names none.
+// A refused exchange is an error (*errors.Error, package norbix/errors):
+// CM-ERRORS-MEMBERSHIP-051 (code used, expired or unknown) or -058 (the
+// verifier does not match the start; the code is used up).
+func (m *MembershipModule) CompleteSocialSignIn(ctx context.Context, returnURLOrQuery, codeVerifier, provider string) (SocialSignInResult, error) {
+	back := ParseSocialSignInReturn(returnURLOrQuery)
+	name := back.Provider
+	if name == "" {
+		name = provider
+	}
+	switch {
+	case back.Error != "":
+		return SocialSignInResult{Provider: name, Error: back.Error}, nil
+	case back.Code == "":
+		return SocialSignInResult{Provider: name, Error: "no_code"}, nil
+	case back.IsLink:
+		return SocialSignInResult{Provider: name, LinkCode: back.Code}, nil
+	case name == "":
+		return SocialSignInResult{}, errors.New("norbix: the return has no provider; pass the provider the sign-in started with")
+	}
+	req := map[string]any{"code": back.Code}
+	if codeVerifier != "" {
+		req["codeVerifier"] = codeVerifier
+	}
+	var token dtos.SocialSignInTokenResponse
+	if err := m.ExchangeSocialSignInCode(ctx, name, req, &token); err != nil {
+		return SocialSignInResult{Provider: name}, err
+	}
+	return SocialSignInResult{Provider: name, Token: &token}, nil
 }
