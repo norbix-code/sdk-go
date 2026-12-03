@@ -53,6 +53,7 @@ func membershipRouteCases() []membershipRouteCase {
 	policy := map[string]any{"policyName": "Read orders", "description": "Orders only", "policyDocumentJson": `{"statements":[]}`}
 	policyUpdate := map[string]any{"id": mbPolicy, "policyName": "Read orders", "policyDocumentJson": `{"statements":[]}`}
 	authn := map[string]any{"allowUsernames": true}
+	appReturn := map[string]any{"urls": []any{"myapp://auth/callback"}}
 	authz := map[string]any{"allowAnyoneToSignUp": false, "inviteOnly": true, "defaultRoles": []any{"User"}}
 	complexity := map[string]any{"minLength": 12, "minNumbers": 1, "allowedSpecial": "!@#"}
 	passkey := map[string]any{"enabled": true, "codeTtlMinutes": 10, "rpId": "app.example.test"}
@@ -144,6 +145,10 @@ func membershipRouteCases() []membershipRouteCase {
 		{"UpdateAuthenticationSettings", http.MethodPut, "/v2/membership/authentication", nil, authn,
 			func(ctx context.Context, m *MembershipModule) error {
 				return m.UpdateAuthenticationSettings(ctx, authn, nil)
+			}},
+		{"UpdateAppReturnUrls", http.MethodPut, "/v2/membership/authentication/app-return-urls", nil, appReturn,
+			func(ctx context.Context, m *MembershipModule) error {
+				return m.UpdateAppReturnUrls(ctx, appReturn, nil)
 			}},
 		{"GetAuthorizationSettings", http.MethodGet, "/v2/membership/authorization", nil, nil,
 			func(ctx context.Context, m *MembershipModule) error { return m.GetAuthorizationSettings(ctx, nil, nil) }},
@@ -259,13 +264,14 @@ func TestEveryHubMembershipRouteHitsTheExpectedRoute(t *testing.T) {
 	}
 }
 
-// Users list 7 + user edit 7 + roles 5 + policies 5 + settings 8 + API keys 3.
-// (Settings 8 includes GET membership/settings/email-bindings.)
+// Users list 7 + user edit 7 + roles 5 + policies 5 + settings 9 + API keys 3.
+// (Settings 9 includes GET membership/settings/email-bindings and PUT
+// membership/authentication/app-return-urls.)
 // (Membership is always on, so settings has no enable or disable route.)
 // A Hub membership route added to a screen changes this count, so it cannot
 // arrive untested.
 func TestHubMembershipRouteSurfaceSize(t *testing.T) {
-	const want = 7 + 7 + 5 + 5 + 8 + 3
+	const want = 7 + 7 + 5 + 5 + 9 + 3
 	if got := len(membershipRouteCases()); got != want {
 		t.Errorf("hub membership route count: got %d want %d", got, want)
 	}

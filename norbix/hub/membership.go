@@ -484,6 +484,23 @@ func (m *MembershipModule) UpdatePasswordComplexity(ctx context.Context, req map
 	}, out)
 }
 
+// UpdateAppReturnUrls performs PUT /{version}/membership/authentication/app-return-urls (scope: project).
+//
+// Replaces the app return addresses a social sign-in may come back to besides
+// the allowed origins (e.g. myapp://auth/callback): body urls, the complete
+// new list (exact match). Read the current list in GetAuthenticationSettings
+// (result.appReturnUrls) (dtos.UpdateAppReturnUrls).
+func (m *MembershipModule) UpdateAppReturnUrls(ctx context.Context, req map[string]any, out any) error {
+	return m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetHub,
+		Path:       "/{version}/membership/authentication/app-return-urls",
+		Method:     "PUT",
+		PathParams: nil,
+		Body:       req,
+		Scope:      transport.ScopeProject,
+	}, out)
+}
+
 // GetExecutionIdentities performs GET /{version}/membership/execution-identities (scope: project).
 //
 // It lists the service users of the environment that a trigger, a scheduled
