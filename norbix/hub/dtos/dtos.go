@@ -1662,14 +1662,6 @@ type RoleName struct {
 	IsSystemRole        bool   `json:"isSystemRole"`
 }
 
-// OAuthModeConfig DTO.
-type OAuthModeConfig struct {
-	Name               *DisplayName `json:"name,omitempty"`
-	CallbackUrl        string       `json:"callbackUrl,omitempty"`
-	FailureRedirectUrl string       `json:"failureRedirectUrl,omitempty"`
-	RoleName           *RoleName    `json:"roleName,omitempty"`
-}
-
 // OktaMembershipIntegrationRequest DTO.
 type OktaMembershipIntegrationRequest struct {
 	MembershipIntegrationRequest
@@ -1677,7 +1669,6 @@ type OktaMembershipIntegrationRequest struct {
 	Domain       string             `json:"domain,omitempty"`
 	ClientId     string             `json:"clientId,omitempty"`
 	ClientSecret string             `json:"clientSecret,omitempty"`
-	OAuthModes   []*OAuthModeConfig `json:"oAuthModes,omitempty"`
 }
 
 // XMembershipIntegrationRequest DTO.
@@ -1686,16 +1677,15 @@ type XMembershipIntegrationRequest struct {
 	Provider     MembershipProvider `json:"provider,omitempty"`
 	ApiKey       string             `json:"apiKey,omitempty"`
 	ApiSecretKey string             `json:"apiSecretKey,omitempty"`
-	OAuthModes   []*OAuthModeConfig `json:"oAuthModes,omitempty"`
 }
 
 // GoogleMembershipIntegrationRequest DTO.
 type GoogleMembershipIntegrationRequest struct {
 	MembershipIntegrationRequest
-	Provider     MembershipProvider `json:"provider,omitempty"`
-	ClientId     string             `json:"clientId,omitempty"`
-	ClientSecret string             `json:"clientSecret,omitempty"`
-	OAuthModes   []*OAuthModeConfig `json:"oAuthModes,omitempty"`
+	Provider        MembershipProvider `json:"provider,omitempty"`
+	ClientId        string             `json:"clientId,omitempty"`
+	ClientSecret    string             `json:"clientSecret,omitempty"`
+	NativeClientIds []string           `json:"nativeClientIds,omitempty"`
 }
 
 // MicrosoftMembershipIntegrationRequest DTO.
@@ -1705,7 +1695,6 @@ type MicrosoftMembershipIntegrationRequest struct {
 	TenantId     string             `json:"tenantId,omitempty"`
 	ClientId     string             `json:"clientId,omitempty"`
 	ClientSecret string             `json:"clientSecret,omitempty"`
-	OAuthModes   []*OAuthModeConfig `json:"oAuthModes,omitempty"`
 }
 
 // GitHubMembershipIntegrationRequest DTO.
@@ -1714,16 +1703,14 @@ type GitHubMembershipIntegrationRequest struct {
 	Provider     MembershipProvider `json:"provider,omitempty"`
 	ClientId     string             `json:"clientId,omitempty"`
 	ClientSecret string             `json:"clientSecret,omitempty"`
-	OAuthModes   []*OAuthModeConfig `json:"oAuthModes,omitempty"`
 }
 
 // MetaMembershipIntegrationRequest DTO.
 type MetaMembershipIntegrationRequest struct {
 	MembershipIntegrationRequest
-	Provider   MembershipProvider `json:"provider,omitempty"`
-	AppId      string             `json:"appId,omitempty"`
-	AppSecret  string             `json:"appSecret,omitempty"`
-	OAuthModes []*OAuthModeConfig `json:"oAuthModes,omitempty"`
+	Provider  MembershipProvider `json:"provider,omitempty"`
+	AppId     string             `json:"appId,omitempty"`
+	AppSecret string             `json:"appSecret,omitempty"`
 }
 
 // AppleMembershipIntegrationRequest DTO.
@@ -1736,7 +1723,6 @@ type AppleMembershipIntegrationRequest struct {
 	KeyId        string             `json:"keyId,omitempty"`
 	PrivateKey   string             `json:"privateKey,omitempty"`
 	IsProduction bool               `json:"isProduction"`
-	OAuthModes   []*OAuthModeConfig `json:"oAuthModes,omitempty"`
 }
 
 // PaymentIntegrationRequest DTO.
@@ -3130,7 +3116,8 @@ type GitHubMembershipIntegrationDto struct {
 // GoogleMembershipIntegrationDto DTO.
 type GoogleMembershipIntegrationDto struct {
 	MembershipIntegrationDto
-	ClientId string `json:"clientId,omitempty"`
+	ClientId        string   `json:"clientId,omitempty"`
+	NativeClientIds []string `json:"nativeClientIds,omitempty"`
 }
 
 // MetaMembershipIntegrationDto DTO.
@@ -6269,6 +6256,7 @@ type MembershipCredentialsSettingsDto struct {
 type MembershipAuthenticationViewDto struct {
 	CredentialsSettings *MembershipCredentialsSettingsDto `json:"credentialsSettings,omitempty"`
 	Flows               []string                          `json:"flows,omitempty"`
+	AppReturnUrls       []string                          `json:"appReturnUrls,omitempty"`
 }
 
 // SchemaTriggerProjectionList DTO.
@@ -12382,6 +12370,12 @@ type GetAuthenticationSettings struct {
 type UpdateAuthenticationSettings struct {
 	CodeMashRequestBase
 	AllowUsernames bool `json:"allowUsernames"`
+}
+
+// UpdateAppReturnUrls DTO.
+type UpdateAppReturnUrls struct {
+	CodeMashRequestBase
+	Urls []string `json:"urls,omitempty"`
 }
 
 // DeleteSchemaTrigger DTO.

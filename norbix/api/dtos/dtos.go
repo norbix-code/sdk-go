@@ -3072,7 +3072,6 @@ type StartLinkIdentityRequest struct {
 	CodeMashRequestBase
 	UserId        string `json:"userId,omitempty"`
 	Provider      string `json:"provider,omitempty"`
-	Mode          string `json:"mode,omitempty"`
 	ReturnUrl     string `json:"returnUrl,omitempty"`
 	CodeChallenge string `json:"codeChallenge,omitempty"`
 }
@@ -3123,7 +3122,6 @@ type SetContactTagSubscriptionRequest struct {
 type StartSocialSignInRequest struct {
 	CodeMashRequestBase
 	Provider      string `json:"provider,omitempty"`
-	Mode          string `json:"mode,omitempty"`
 	ReturnUrl     string `json:"returnUrl,omitempty"`
 	CodeChallenge string `json:"codeChallenge,omitempty"`
 }
@@ -3143,6 +3141,17 @@ type ExchangeSocialSignInCodeRequest struct {
 	Provider     string `json:"provider,omitempty"`
 	Code         string `json:"code,omitempty"`
 	CodeVerifier string `json:"codeVerifier,omitempty"`
+}
+
+// SignInWithSocialIdTokenRequest DTO.
+type SignInWithSocialIdTokenRequest struct {
+	CodeMashRequestBase
+	Provider    string `json:"provider,omitempty"`
+	IdToken     string `json:"idToken,omitempty"`
+	AccessToken string `json:"accessToken,omitempty"`
+	RawNonce    string `json:"rawNonce,omitempty"`
+	GivenName   string `json:"givenName,omitempty"`
+	FamilyName  string `json:"familyName,omitempty"`
 }
 
 // UnblockUserRequest DTO.
