@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"net/url"
 	"regexp"
@@ -15,30 +16,30 @@ import (
 )
 
 // SocialSignInURL is the URL that starts a project social sign-in:
-// GET {api}/{version}/membership/auth/social/{provider}?projectId=…[&env=…][&mode=…][&returnUrl=…].
+// GET {api}/{version}/membership/auth/social/{provider}?projectId=…[&env=…][&returnUrl=…].
 //
 // It is not a call: send the browser there (on a phone, the system browser)
 // and the gateway redirects to the provider. A navigation carries no headers,
 // so the project id and a non-PROD env travel in the query. provider is
-// google, apple, microsoft, github, facebook, x or okta. mode picks the
-// integration's OAuth mode ("" = the only mode, else the first by name).
-// returnURL is the app page to come back to: absolute https (http only on
-// localhost), origin in the project's allowed origins or the project's own
-// hosted Admin Portal; "" uses the mode's pages. The page gets
-// ?code=…&provider=… (or ?error=…); trade the code with
+// google, apple, microsoft, github, facebook, x or okta. returnURL is the app
+// page to come back to: absolute https (http only on localhost) with its
+// origin in the project's allowed origins, or exactly one of the project's
+// app return addresses (Membership → App return addresses, e.g.
+// myapp://auth/callback). "" comes back to the environment's Admin Portal
+// /oauth/callback (CM-ERRORS-MEMBERSHIP-052 when there is no portal). The
+// page gets ?code=…&provider=… (or ?error=…); trade the code with
 // ExchangeSocialSignInCode within 2 minutes. For PKCE use
 // SocialSignInURLWithOptions.
 //
 // Hand-written: the start route answers a 302, so it has no call method.
-func (m *MembershipModule) SocialSignInURL(provider, mode, returnURL string) (string, error) {
-	return m.SocialSignInURLWithOptions(provider, SocialSignInOptions{Mode: mode, ReturnURL: returnURL})
+func (m *MembershipModule) SocialSignInURL(provider, returnURL string) (string, error) {
+	return m.SocialSignInURLWithOptions(provider, SocialSignInOptions{ReturnURL: returnURL})
 }
 
 // SocialSignInOptions are the optional parts of the social sign-in start URL.
 type SocialSignInOptions struct {
-	// Mode is the integration's OAuth mode ("" = the only mode, else the first by name).
-	Mode string
-	// ReturnURL is the app page to come back to ("" = the mode's pages).
+	// ReturnURL is the app page to come back to ("" = the environment's
+	// Admin Portal /oauth/callback).
 	ReturnURL string
 	// CodeChallenge is the PKCE S256 challenge from NewPKCE; the exchange then
 	// needs its CodeVerifier as "codeVerifier".
@@ -46,13 +47,13 @@ type SocialSignInOptions struct {
 }
 
 // SocialSignInURLWithOptions is SocialSignInURL with PKCE:
-// …[&mode=…][&returnUrl=…][&codeChallenge=…].
+// …[&returnUrl=…][&codeChallenge=…].
 func (m *MembershipModule) SocialSignInURLWithOptions(provider string, opts SocialSignInOptions) (string, error) {
 	return m.t.NavigationURL(
 		transport.TargetAPI,
 		"/{version}/membership/auth/social/{provider}",
 		map[string]string{"provider": provider},
-		[][2]string{{"mode", opts.Mode}, {"returnUrl", opts.ReturnURL}, {"codeChallenge", opts.CodeChallenge}},
+		[][2]string{{"returnUrl", opts.ReturnURL}, {"codeChallenge", opts.CodeChallenge}},
 	)
 }
 
@@ -108,17 +109,17 @@ type SocialSignInStart struct {
 // call): a fresh verifier (NewPKCE) and the start URL
 // (SocialSignInURLWithOptions) carrying its challenge. Send the browser to
 // URL; keep CodeVerifier where the return comes back to (a web server: the
-// user's session) and pass it to CompleteSocialSignIn. mode is the
-// integration's OAuth mode ("" = the only mode, else the first by name);
-// returnURL is the return page, absolute https (http only on localhost) on an
-// allowed origin ("" = the mode's pages).
-func (m *MembershipModule) BeginSocialSignIn(provider, mode, returnURL string) (SocialSignInStart, error) {
+// user's session) and pass it to CompleteSocialSignIn. returnURL is the
+// return page: absolute https (http only on localhost) on an allowed origin,
+// or exactly one of the project's app return addresses ("" = the
+// environment's Admin Portal /oauth/callback).
+func (m *MembershipModule) BeginSocialSignIn(provider, returnURL string) (SocialSignInStart, error) {
 	pair, err := NewPKCE()
 	if err != nil {
 		return SocialSignInStart{}, err
 	}
 	link, err := m.SocialSignInURLWithOptions(provider, SocialSignInOptions{
-		Mode: mode, ReturnURL: returnURL, CodeChallenge: pair.CodeChallenge,
+		ReturnURL: returnURL, CodeChallenge: pair.CodeChallenge,
 	})
 	if err != nil {
 		return SocialSignInStart{}, err
@@ -225,4 +226,79 @@ func (m *MembershipModule) CompleteSocialSignIn(ctx context.Context, returnURLOr
 		return SocialSignInResult{Provider: name}, err
 	}
 	return SocialSignInResult{Provider: name, Token: &token}, nil
+}
+
+// Nonce is a fresh nonce for a native ID-token sign-in (SignInWithIdToken).
+// Raw goes to Norbix as rawNonce; Hashed (lower-case SHA-256 hex of Raw) goes
+// to Sign in with Apple (request.nonce). Google Sign-In / Credential Manager
+// take Raw as is.
+type Nonce struct {
+	Raw    string
+	Hashed string
+}
+
+// NewNonce makes a nonce from 32 crypto/rand bytes (base64url, 43
+// characters) and its SHA-256 hex. Not a call.
+func NewNonce() (Nonce, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return Nonce{}, err
+	}
+	raw := base64.RawURLEncoding.EncodeToString(b)
+	return Nonce{Raw: raw, Hashed: HashNonce(raw)}, nil
+}
+
+// HashNonce is the lower-case SHA-256 hex of a raw nonce, the value Sign in
+// with Apple puts in its ID token.
+func HashNonce(raw string) string {
+	sum := sha256.Sum256([]byte(raw))
+	return hex.EncodeToString(sum[:])
+}
+
+// IDTokenSignIn is what a phone app got from the provider's own sign-in and
+// sent to its server: IDToken, or for Facebook on Android AccessToken.
+type IDTokenSignIn struct {
+	// IDToken is the provider's ID token (a JWT).
+	IDToken string
+	// AccessToken is the Facebook access token (Android only), checked with
+	// Facebook instead of an ID token.
+	AccessToken string
+	// RawNonce is the nonce the app made (NewNonce on the phone or the
+	// server). Required when the token carries a nonce.
+	RawNonce string
+	// GivenName and FamilyName: Apple only, the name the app received on the
+	// user's first sign-in (Apple never puts it in the token).
+	GivenName  string
+	FamilyName string
+}
+
+// SignInWithIdToken signs a user in with a provider ID token (not a browser
+// sign-in): a server app that receives the token from its own phone app
+// (Sign in with Apple, Google Sign-In, Facebook, Microsoft, Okta) calls this
+// with it. Norbix checks the token's signature, issuer, audience (the app),
+// expiry and nonce, uses it once, and answers the same token as the code
+// exchange: BearerToken, UserId, DisplayName, ExpiresAt,
+// Meta["credentialVersion"]. Sends no credentials. provider is google, apple,
+// microsoft, facebook or okta; GitHub and X have no ID token (use
+// BeginSocialSignIn). Errors (*errors.Error): CM-ERRORS-MEMBERSHIP-063 (token
+// refused, meta Reason), -049 (provider not offered), -054 (refused:
+// email_in_use, invite_only, …).
+func (m *MembershipModule) SignInWithIdToken(ctx context.Context, provider string, in IDTokenSignIn) (*dtos.SocialSignInTokenResponse, error) {
+	if in.IDToken == "" && in.AccessToken == "" {
+		return nil, errors.New("norbix: SignInWithIdToken needs an IDToken (or, for Facebook on Android, an AccessToken)")
+	}
+	req := map[string]any{}
+	for k, v := range map[string]string{
+		"idToken": in.IDToken, "accessToken": in.AccessToken, "rawNonce": in.RawNonce,
+		"givenName": in.GivenName, "familyName": in.FamilyName,
+	} {
+		if v != "" {
+			req[k] = v
+		}
+	}
+	var token dtos.SocialSignInTokenResponse
+	if err := m.SignInWithSocialIdToken(ctx, provider, req, &token); err != nil {
+		return nil, err
+	}
+	return &token, nil
 }

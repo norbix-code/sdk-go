@@ -424,7 +424,7 @@ func (m *MembershipModule) RefreshPasskeyToken(ctx context.Context, req map[stri
 
 // StartLinkIdentity performs POST /{version}/membership/auth/{UserId}/link-identity/start (scope: project).
 //
-// Starts linking a social provider to the signed-in user (yourself only): body provider, mode, returnUrl; answers authorizeUrl (dtos.StartLinkIdentityRequest).
+// Starts linking a social provider to the signed-in user (yourself only): body provider, returnUrl, codeChallenge; answers authorizeUrl (dtos.StartLinkIdentityRequest).
 func (m *MembershipModule) StartLinkIdentity(ctx context.Context, userId string, req map[string]any, out any) error {
 	pathParams := map[string]string{
 		"UserId": userId,
@@ -826,6 +826,25 @@ func (m *MembershipModule) ExchangeSocialSignInCode(ctx context.Context, provide
 	return m.t.Send(ctx, transport.Request{
 		Target:     transport.TargetAPI,
 		Path:       "/{version}/membership/auth/social/{Provider}/exchange",
+		Method:     "POST",
+		PathParams: pathParams,
+		Body:       req,
+		Scope:      transport.ScopeUnauthenticated,
+	}, out)
+}
+
+// SignInWithSocialIdToken performs POST /{version}/membership/auth/social/{Provider}/id-token (scope: unauthenticated).
+//
+// Signs in with a provider ID token from a phone app: body idToken (or accessToken for Facebook on Android), rawNonce, givenName, familyName; same answer as the code exchange (dtos.SignInWithSocialIdTokenRequest).
+// Sends no credentials: the gateway judges any token it gets, even on this open
+// route, and refuses an old one (credential version 401, another env 403).
+func (m *MembershipModule) SignInWithSocialIdToken(ctx context.Context, provider string, req map[string]any, out any) error {
+	pathParams := map[string]string{
+		"Provider": provider,
+	}
+	return m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetAPI,
+		Path:       "/{version}/membership/auth/social/{Provider}/id-token",
 		Method:     "POST",
 		PathParams: pathParams,
 		Body:       req,

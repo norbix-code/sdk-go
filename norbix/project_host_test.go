@@ -214,7 +214,7 @@ func TestProjectHostTheAPIOnlyClientUsesTheProjectHost(t *testing.T) {
 func TestProjectHostTheSocialSignInLinkStartsOnTheProjectHost(t *testing.T) {
 	c, _ := hostClient(t, hostOpts(Options{ProjectID: virginia, APIKey: "k"}))
 
-	link, err := c.API.Membership.SocialSignInURL("google", "", "")
+	link, err := c.API.Membership.SocialSignInURL("google", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +271,7 @@ func TestProjectHostARegionWithAnIDThatDoesNotDecodeKeepsTheRegionalHost(t *test
 func TestProjectHostTheSocialSignInLinkOfARegionalProjectStartsOnItsProjectHost(t *testing.T) {
 	c, _ := hostClient(t, hostOpts(Options{ProjectID: germany, APIKey: "k", Region: "nb-eu-germany"}))
 
-	link, err := c.API.Membership.SocialSignInURL("google", "", "")
+	link, err := c.API.Membership.SocialSignInURL("google", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -303,7 +303,7 @@ func TestProjectHostAnotherAddressIsUsedAsGiven(t *testing.T) {
 	wantPrefix(t, rec.url, "https://api.norbix.io/")
 	wantHeader(t, rec, "norbix-project-id", germany)
 
-	link, err := c.API.Membership.SocialSignInURL("google", "", "")
+	link, err := c.API.Membership.SocialSignInURL("google", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -336,7 +336,7 @@ func TestProjectHostANorbixAPIAddressWrittenOutGoesToTheProjectHost(t *testing.T
 	wantPrefix(t, rec.url, germanyHost)
 	wantHeader(t, rec, "norbix-project-id", germany)
 
-	link, err := regional.API.Membership.SocialSignInURL("google", "", "")
+	link, err := regional.API.Membership.SocialSignInURL("google", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -362,7 +362,7 @@ func TestProjectHostATemplateIsFilledAndFollowsSetScope(t *testing.T) {
 	wantPrefix(t, rec.url, "https://pr-184336d00e2141c3be5138e8dcf52e81.api.customer.com/")
 	wantHeader(t, rec, "norbix-project-id", germany)
 
-	link, err := c.API.Membership.SocialSignInURL("google", "", "")
+	link, err := c.API.Membership.SocialSignInURL("google", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -404,7 +404,7 @@ func TestProjectHostAPastedProjectHostFollowsTheClientsProject(t *testing.T) {
 	wantPrefix(t, rec.url, "https://pr-184336d00e2141c3be5138e8dcf52e81.api.customer.com/")
 	wantHeader(t, rec, "norbix-project-id", germany)
 
-	link, err := c.API.Membership.SocialSignInURL("google", "", "")
+	link, err := c.API.Membership.SocialSignInURL("google", "")
 	if err != nil {
 		t.Fatal(err)
 	}

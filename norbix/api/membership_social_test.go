@@ -27,7 +27,7 @@ func socialModule(env string) *MembershipModule {
 }
 
 func TestSocialSignInURLCarriesTheProjectAndNoEnvForProd(t *testing.T) {
-	got, err := socialModule("PROD").SocialSignInURL("google", "", "")
+	got, err := socialModule("PROD").SocialSignInURL("google", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,21 +37,20 @@ func TestSocialSignInURLCarriesTheProjectAndNoEnvForProd(t *testing.T) {
 	}
 }
 
-func TestSocialSignInURLEncodesModeAndReturnURL(t *testing.T) {
+func TestSocialSignInURLEncodesTheReturnURLAndSendsNoMode(t *testing.T) {
 	got, err := socialModule("PROD").SocialSignInURL(
-		"github", "Admin portal & app", "https://app.example.com/oauth/callback?next=/a b&x=1")
+		"github", "https://app.example.com/oauth/callback?next=/a b&x=1")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := "https://api.test/v3/membership/auth/social/github?projectId=proj_1" +
-		"&mode=Admin+portal+%26+app" +
 		"&returnUrl=https%3A%2F%2Fapp.example.com%2Foauth%2Fcallback%3Fnext%3D%2Fa+b%26x%3D1"
 	if got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
 	u, _ := url.Parse(got)
-	if m := u.Query().Get("mode"); m != "Admin portal & app" {
-		t.Errorf("mode decodes to %q", m)
+	if u.Query().Has("mode") {
+		t.Error("the start URL must not carry mode")
 	}
 	if r := u.Query().Get("returnUrl"); r != "https://app.example.com/oauth/callback?next=/a b&x=1" {
 		t.Errorf("returnUrl decodes to %q", r)
@@ -59,7 +58,7 @@ func TestSocialSignInURLEncodesModeAndReturnURL(t *testing.T) {
 }
 
 func TestSocialSignInURLPutsANonProdEnvInTheQuery(t *testing.T) {
-	got, err := socialModule("TEST").SocialSignInURL("okta", "", "")
+	got, err := socialModule("TEST").SocialSignInURL("okta", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +69,7 @@ func TestSocialSignInURLPutsANonProdEnvInTheQuery(t *testing.T) {
 }
 
 func TestSocialSignInURLEscapesTheProvider(t *testing.T) {
-	got, _ := socialModule("PROD").SocialSignInURL("a/b", "", "")
+	got, _ := socialModule("PROD").SocialSignInURL("a/b", "")
 	want := "https://api.test/v3/membership/auth/social/a%2Fb?projectId=proj_1"
 	if got != want {
 		t.Errorf("got %q want %q", got, want)
@@ -134,11 +133,11 @@ func TestNewPKCEMakesAVerifierAndItsChallenge(t *testing.T) {
 func TestSocialSignInURLWithOptionsCarriesTheChallengeLast(t *testing.T) {
 	const challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
 	got, err := socialModule("PROD").SocialSignInURLWithOptions("google",
-		SocialSignInOptions{Mode: "app", ReturnURL: "https://app.test/cb", CodeChallenge: challenge})
+		SocialSignInOptions{ReturnURL: "https://app.test/cb", CodeChallenge: challenge})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "https://api.test/v3/membership/auth/social/google?projectId=proj_1&mode=app" +
+	want := "https://api.test/v3/membership/auth/social/google?projectId=proj_1" +
 		"&returnUrl=https%3A%2F%2Fapp.test%2Fcb&codeChallenge=" + challenge
 	if got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
@@ -174,7 +173,7 @@ func exchangeServer(t *testing.T, answer string) (*MembershipModule, *[]exchange
 }
 
 func TestBeginSocialSignInGivesTheStartURLWithTheChallengeOfItsVerifier(t *testing.T) {
-	start, err := socialModule("PROD").BeginSocialSignIn("google", "", "https://app.test/cb")
+	start, err := socialModule("PROD").BeginSocialSignIn("google", "https://app.test/cb")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,12 +191,13 @@ func TestBeginSocialSignInGivesTheStartURLWithTheChallengeOfItsVerifier(t *testi
 	}
 }
 
-func TestBeginSocialSignInWithAModeForANativeApp(t *testing.T) {
-	start, err := socialModule("TEST").BeginSocialSignIn("apple", "ios", "")
+func TestBeginSocialSignInWithAnAppReturnAddress(t *testing.T) {
+	start, err := socialModule("TEST").BeginSocialSignIn("apple", "myapp://auth/callback")
 	if err != nil {
 		t.Fatal(err)
 	}
-	prefix := "https://api.test/v3/membership/auth/social/apple?projectId=proj_1&env=TEST&mode=ios&codeChallenge="
+	prefix := "https://api.test/v3/membership/auth/social/apple?projectId=proj_1&env=TEST" +
+		"&returnUrl=myapp%3A%2F%2Fauth%2Fcallback&codeChallenge="
 	if !strings.HasPrefix(start.URL, prefix) {
 		t.Errorf("got %q, want prefix %q", start.URL, prefix)
 	}
@@ -322,5 +322,79 @@ func TestCompleteSocialSignInExchangesTheCodeOfABareQueryWithAURLValue(t *testin
 	}
 	if !reflect.DeepEqual((*calls)[0].body, map[string]any{"code": "c1", "codeVerifier": testVerifier}) || !res.SignedIn() {
 		t.Errorf("body %#v, result %#v", (*calls)[0].body, res)
+	}
+}
+
+// -- native sign-in with a provider ID token ----------------------------------
+
+func TestHashNonceIsTheLowerHexSHA256(t *testing.T) {
+	// SHA-256("abc"), FIPS 180-2 appendix B.1.
+	const want = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+	if got := HashNonce("abc"); got != want {
+		t.Errorf("got %q want %q", got, want)
+	}
+}
+
+func TestNewNonceMakesARawNonceAndItsHash(t *testing.T) {
+	a, err := NewNonce()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := NewNonce()
+	if len(a.Raw) != 43 || a.Raw == b.Raw {
+		t.Errorf("raw %q / %q: want 43 characters, different each time", a.Raw, b.Raw)
+	}
+	if a.Hashed != HashNonce(a.Raw) || len(a.Hashed) != 64 || strings.ToLower(a.Hashed) != a.Hashed {
+		t.Errorf("hashed %q of %q", a.Hashed, a.Raw)
+	}
+}
+
+func TestSignInWithIdTokenPostsTheTokenWithNoCredentials(t *testing.T) {
+	m, calls := exchangeServer(t,
+		`{"bearerToken":"a.b.c","userId":"usr_1","displayName":"Ana","meta":{"credentialVersion":"1"}}`)
+
+	got, err := m.SignInWithIdToken(context.Background(), "apple", IDTokenSignIn{
+		IDToken: "h.p.s", RawNonce: "n0nce", GivenName: "Ana", FamilyName: "Berg",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(*calls) != 1 {
+		t.Fatalf("calls: %d", len(*calls))
+	}
+	c := (*calls)[0]
+	if c.path != "/v3/membership/auth/social/apple/id-token" || c.auth != "" {
+		t.Errorf("path %q, Authorization %q", c.path, c.auth)
+	}
+	want := map[string]any{"idToken": "h.p.s", "rawNonce": "n0nce", "givenName": "Ana", "familyName": "Berg"}
+	if !reflect.DeepEqual(c.body, want) {
+		t.Errorf("body %#v", c.body)
+	}
+	if got.BearerToken != "a.b.c" || got.UserId != "usr_1" || got.Meta["credentialVersion"] != "1" {
+		t.Errorf("answer %#v", got)
+	}
+}
+
+func TestSignInWithIdTokenSendsOnlyTheFacebookAccessToken(t *testing.T) {
+	m, calls := exchangeServer(t, `{"bearerToken":"a.b.c"}`)
+
+	if _, err := m.SignInWithIdToken(context.Background(), "facebook", IDTokenSignIn{AccessToken: "EAAB"}); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(*calls) != 1 || !reflect.DeepEqual((*calls)[0].body, map[string]any{"accessToken": "EAAB"}) {
+		t.Errorf("calls %#v", *calls)
+	}
+}
+
+func TestSignInWithIdTokenWithNoTokenFailsBeforeACall(t *testing.T) {
+	m, calls := exchangeServer(t, `{}`)
+
+	if _, err := m.SignInWithIdToken(context.Background(), "google", IDTokenSignIn{RawNonce: "n"}); err == nil {
+		t.Error("want an error")
+	}
+	if len(*calls) != 0 {
+		t.Errorf("calls: %d", len(*calls))
 	}
 }
