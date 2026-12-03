@@ -695,6 +695,36 @@ func (m *AccountModule) UpdateMyAccountUserPhone(ctx context.Context, req map[st
 	}, out)
 }
 
+// GetMyEmailPreferences performs GET /{version}/account/me/email-preferences (scope: project).
+// It reads which optional Norbix e-mails the signed-in account user gets
+// ("gettingStartedTips", "newsAndOffers") and the kinds that are always sent
+// ("alwaysSent"). Decode into dtos.MyEmailPreferencesResponse.
+func (m *AccountModule) GetMyEmailPreferences(ctx context.Context, req map[string]any, out any) error {
+	return m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetHub,
+		Path:       "/{version}/account/me/email-preferences",
+		Method:     "GET",
+		PathParams: nil,
+		Body:       req,
+		Scope:      transport.ScopeProject,
+	}, out)
+}
+
+// UpdateMyEmailPreferences performs PUT /{version}/account/me/email-preferences (scope: project).
+// Send "gettingStartedTips" and / or "newsAndOffers" (true or false); a field
+// left out keeps its value. It answers with the saved preferences
+// (dtos.MyEmailPreferencesResponse).
+func (m *AccountModule) UpdateMyEmailPreferences(ctx context.Context, req map[string]any, out any) error {
+	return m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetHub,
+		Path:       "/{version}/account/me/email-preferences",
+		Method:     "PUT",
+		PathParams: nil,
+		Body:       req,
+		Scope:      transport.ScopeProject,
+	}, out)
+}
+
 // SendInviteToTeamMember performs POST /{version}/account/team/member/invite (scope: project).
 func (m *AccountModule) SendInviteToTeamMember(ctx context.Context, req map[string]any, out any) error {
 	return m.t.Send(ctx, transport.Request{
@@ -1019,6 +1049,22 @@ func (m *AccountModule) GetAccountUsageBilling(ctx context.Context, req map[stri
 	return m.t.Send(ctx, transport.Request{
 		Target:     transport.TargetHub,
 		Path:       "/{version}/account/usage-billing",
+		Method:     "GET",
+		PathParams: nil,
+		Body:       req,
+		Scope:      transport.ScopeProject,
+	}, out)
+}
+
+// GetAccountCurrentMonthCosts performs GET /{version}/account/costs/current-month (scope: project).
+//
+// It returns what the account pays this month: the plan, the extra usage, the
+// database clusters with their databases, the add-ons and the other regions.
+// Decode into dtos.GetAccountCurrentMonthCostsResponse.
+func (m *AccountModule) GetAccountCurrentMonthCosts(ctx context.Context, req map[string]any, out any) error {
+	return m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetHub,
+		Path:       "/{version}/account/costs/current-month",
 		Method:     "GET",
 		PathParams: nil,
 		Body:       req,

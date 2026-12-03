@@ -1,10 +1,10 @@
 //go:build ignore
 
 /* Options:
-Date: 2026-11-19 15:30:30
+Date: 2026-12-03 10:15:04
 Version: 10.20
 Tip: To override a DTO option, remove "//" prefix before updating
-BaseUrl: http://localhost:5001
+BaseUrl: http://localhost:49429
 
 //GlobalNamespace:
 //MakePropertiesOptional: False
@@ -20,6 +20,7 @@ BaseUrl: http://localhost:5001
 package dtos
 
 import (
+	ss "github.com/ServiceStack/servicestack-go"
 	"time"
 )
 
@@ -213,6 +214,8 @@ type EmailCampaignRequest struct {
 	MappedTokens []TokenMappingDto `json:"mappedTokens,omitempty"`
 	// @DataMember
 	CampaignTime *int64 `json:"campaignTime,omitempty"`
+	// @DataMember
+	Attachments []string `json:"attachments,omitempty"`
 }
 
 type EmailToAllUsersDeliverySettingsRequest struct {
@@ -742,45 +745,12 @@ type MembershipIntegrationRequest struct {
 	IsEnabled       bool               `json:"isEnabled,omitempty"`
 }
 
-type DisplayName struct {
-	Value string `json:"value"`
-}
-
-type RoleName struct {
-	Name        string `json:"name"`
-	DisplayName string `json:"displayName"`
-	// @Ignore()
-	IsAdministrator bool `json:"isAdministrator,omitempty"`
-	// @Ignore()
-	IsAuthenticated bool `json:"isAuthenticated,omitempty"`
-	// @Ignore()
-	IsGuest bool `json:"isGuest,omitempty"`
-	// @Ignore()
-	IsRootRole bool `json:"isRootRole,omitempty"`
-	// @Ignore()
-	IsCollaboratorRole bool `json:"isCollaboratorRole,omitempty"`
-	// @Ignore()
-	IsProjectSystemRole bool `json:"isProjectSystemRole,omitempty"`
-	// @Ignore()
-	IsAccountSystemRole bool `json:"isAccountSystemRole,omitempty"`
-	// @Ignore()
-	IsSystemRole bool `json:"isSystemRole,omitempty"`
-}
-
-type OAuthModeConfig struct {
-	Name               DisplayName `json:"name"`
-	CallbackUrl        string      `json:"callbackUrl"`
-	FailureRedirectUrl *string     `json:"failureRedirectUrl,omitempty"`
-	RoleName           *RoleName   `json:"roleName,omitempty"`
-}
-
 type OktaMembershipIntegrationRequest struct {
 	MembershipIntegrationRequest
 	Provider     MembershipProvider `json:"provider,omitempty"`
 	Domain       string             `json:"domain"`
 	ClientId     string             `json:"clientId"`
 	ClientSecret string             `json:"clientSecret"`
-	OAuthModes   []OAuthModeConfig  `json:"oAuthModes,omitempty"`
 }
 
 type XMembershipIntegrationRequest struct {
@@ -788,15 +758,14 @@ type XMembershipIntegrationRequest struct {
 	Provider     MembershipProvider `json:"provider,omitempty"`
 	ApiKey       string             `json:"apiKey"`
 	ApiSecretKey string             `json:"apiSecretKey"`
-	OAuthModes   []OAuthModeConfig  `json:"oAuthModes,omitempty"`
 }
 
 type GoogleMembershipIntegrationRequest struct {
 	MembershipIntegrationRequest
-	Provider     MembershipProvider `json:"provider,omitempty"`
-	ClientId     string             `json:"clientId"`
-	ClientSecret string             `json:"clientSecret"`
-	OAuthModes   []OAuthModeConfig  `json:"oAuthModes,omitempty"`
+	Provider        MembershipProvider `json:"provider,omitempty"`
+	ClientId        string             `json:"clientId"`
+	ClientSecret    string             `json:"clientSecret"`
+	NativeClientIds []string           `json:"nativeClientIds,omitempty"`
 }
 
 type MicrosoftMembershipIntegrationRequest struct {
@@ -805,7 +774,6 @@ type MicrosoftMembershipIntegrationRequest struct {
 	TenantId     string             `json:"tenantId"`
 	ClientId     string             `json:"clientId"`
 	ClientSecret string             `json:"clientSecret"`
-	OAuthModes   []OAuthModeConfig  `json:"oAuthModes,omitempty"`
 }
 
 type GitHubMembershipIntegrationRequest struct {
@@ -813,15 +781,13 @@ type GitHubMembershipIntegrationRequest struct {
 	Provider     MembershipProvider `json:"provider,omitempty"`
 	ClientId     string             `json:"clientId"`
 	ClientSecret string             `json:"clientSecret"`
-	OAuthModes   []OAuthModeConfig  `json:"oAuthModes,omitempty"`
 }
 
 type MetaMembershipIntegrationRequest struct {
 	MembershipIntegrationRequest
-	Provider   MembershipProvider `json:"provider,omitempty"`
-	AppId      string             `json:"appId"`
-	AppSecret  string             `json:"appSecret"`
-	OAuthModes []OAuthModeConfig  `json:"oAuthModes,omitempty"`
+	Provider  MembershipProvider `json:"provider,omitempty"`
+	AppId     string             `json:"appId"`
+	AppSecret string             `json:"appSecret"`
 }
 
 type AppleMembershipIntegrationRequest struct {
@@ -833,7 +799,6 @@ type AppleMembershipIntegrationRequest struct {
 	KeyId        string             `json:"keyId"`
 	PrivateKey   string             `json:"privateKey"`
 	IsProduction bool               `json:"isProduction,omitempty"`
-	OAuthModes   []OAuthModeConfig  `json:"oAuthModes,omitempty"`
 }
 
 type PaymentGatewayPlatform string
@@ -964,6 +929,9 @@ type GoogleInAppPaymentIntegrationRequest struct {
 	/** @description AccessKey: true = I accept that Norbix stores this long-lived secret (required with AuthMode AccessKey; may be omitted otherwise). */
 	// @ApiMember(Description="AccessKey: true = I accept that Norbix stores this long-lived secret (required with AuthMode AccessKey; may be omitted otherwise).")
 	AcceptKeyRisk *bool `json:"acceptKeyRisk,omitempty"`
+	/** @description Re-save only: true removes the saved key or token. An empty privateKeyOrToken keeps the saved one (review batch 3, D3). */
+	// @ApiMember(Description="Re-save only: true removes the saved key or token. An empty privateKeyOrToken keeps the saved one (review batch 3, D3).")
+	RemovePrivateKeyOrToken *bool `json:"removePrivateKeyOrToken,omitempty"`
 }
 
 type MontonioPaymentIntegrationRequest struct {
@@ -1932,7 +1900,9 @@ type TriggerActionMarketplaceDto struct {
 // @DataContract
 type TriggerActionWorkflowDto struct {
 	TriggerActionDto
+	/** @description The workflow (wf_…). From a trigger screen a Workflow action must have resumeKey (it resumes a waiting run); to START a workflow on an event, set the workflow's start event with set_code_workflow_start_event (PUT /code/workflows/{id}/start-event) and publish — a start saved here is refused (CM-ERRORS-WORKFLOWS-053). */
 	// @DataMember
+	// @ApiMember(Description="The workflow (wf_…). From a trigger screen a Workflow action must have resumeKey (it resumes a waiting run); to START a workflow on an event, set the workflow's start event with set_code_workflow_start_event (PUT /code/workflows/{id}/start-event) and publish — a start saved here is refused (CM-ERRORS-WORKFLOWS-053).")
 	WorkflowRef *string `json:"workflowRef,omitempty"`
 	// @DataMember
 	Payload map[string]string `json:"payload,omitempty"`
@@ -2224,16 +2194,29 @@ type SmsToTriggerSubjectDeliverySettingsDto struct {
 	SubjectLanguage *string `json:"subjectLanguage,omitempty"`
 }
 
+// @DataContract
+type IntegrationTestResultItemDto struct {
+	// @DataMember
+	Operation string `json:"operation"`
+	// @DataMember
+	Result string `json:"result"`
+	// @DataMember
+	Errors *IReadOnlyList[string] `json:"errors,omitempty"`
+	// @DataMember
+	Detail *string `json:"detail,omitempty"`
+}
+
 type IntegrationDto struct {
-	ViewId                            string                `json:"viewId"`
-	IntegrationName                   string                `json:"integrationName"`
-	IsEnabled                         bool                  `json:"isEnabled,omitempty"`
-	Env                               *string               `json:"env,omitempty"`
-	LastIntegrationTestAtUtc          *time.Time            `json:"lastIntegrationTestAtUtc,omitempty"`
-	LastIntegrationTestSucceeded      *bool                 `json:"lastIntegrationTestSucceeded,omitempty"`
-	LastIntegrationTestErrors         IReadOnlyList[string] `json:"lastIntegrationTestErrors"`
-	HumanDeliveryConfirmedAtUtc       *time.Time            `json:"humanDeliveryConfirmedAtUtc,omitempty"`
-	RequiresHumanDeliveryConfirmation bool                  `json:"requiresHumanDeliveryConfirmation,omitempty"`
+	ViewId                            string                         `json:"viewId"`
+	IntegrationName                   string                         `json:"integrationName"`
+	IsEnabled                         bool                           `json:"isEnabled,omitempty"`
+	Env                               *string                        `json:"env,omitempty"`
+	LastIntegrationTestAtUtc          *time.Time                     `json:"lastIntegrationTestAtUtc,omitempty"`
+	LastIntegrationTestSucceeded      *bool                          `json:"lastIntegrationTestSucceeded,omitempty"`
+	LastIntegrationTestErrors         IReadOnlyList[string]          `json:"lastIntegrationTestErrors"`
+	LastIntegrationTestSteps          []IntegrationTestResultItemDto `json:"lastIntegrationTestSteps,omitempty"`
+	HumanDeliveryConfirmedAtUtc       *time.Time                     `json:"humanDeliveryConfirmedAtUtc,omitempty"`
+	RequiresHumanDeliveryConfirmation bool                           `json:"requiresHumanDeliveryConfirmation,omitempty"`
 }
 
 type LlmModelOptionDto struct {
@@ -2616,7 +2599,8 @@ type PaymentOrderEventDto struct {
 
 type MembershipIntegrationDto struct {
 	IntegrationDto
-	Provider MembershipProvider `json:"provider,omitempty"`
+	Provider    MembershipProvider `json:"provider,omitempty"`
+	CallbackUrl *string            `json:"callbackUrl,omitempty"`
 }
 
 type AppleSignInMembershipIntegrationDto struct {
@@ -2633,7 +2617,8 @@ type GitHubMembershipIntegrationDto struct {
 
 type GoogleMembershipIntegrationDto struct {
 	MembershipIntegrationDto
-	ClientId string `json:"clientId"`
+	ClientId        string   `json:"clientId"`
+	NativeClientIds []string `json:"nativeClientIds"`
 }
 
 type MetaMembershipIntegrationDto struct {
@@ -3542,6 +3527,7 @@ const (
 	MarketplaceFormKindPrompt                             = "Prompt"
 	MarketplaceFormKindWeb                                = "Web"
 	MarketplaceFormKindMembershipUser                     = "MembershipUser"
+	MarketplaceFormKindDocument                           = "Document"
 )
 
 // @DataContract
@@ -4478,6 +4464,37 @@ type PromotionIntegrationChoiceDto struct {
 	MapToId *string `json:"mapToId,omitempty"`
 }
 
+type ProjectHealthSeverity string
+
+const (
+	ProjectHealthSeverityWarning ProjectHealthSeverity = "Warning"
+	ProjectHealthSeverityError                         = "Error"
+)
+
+// @Flags()
+type ApplicationModule int
+
+const (
+	ApplicationModuleAccount      ApplicationModule = 0
+	ApplicationModuleMembership   ApplicationModule = 1
+	ApplicationModuleDatabase     ApplicationModule = 2
+	ApplicationModuleFiles        ApplicationModule = 4
+	ApplicationModuleCode         ApplicationModule = 8
+	ApplicationModuleEmail        ApplicationModule = 16
+	ApplicationModulePush         ApplicationModule = 32
+	ApplicationModulePayment      ApplicationModule = 64
+	ApplicationModuleScheduler    ApplicationModule = 128
+	ApplicationModuleLogging      ApplicationModule = 256
+	ApplicationModuleServerEvents ApplicationModule = 512
+	ApplicationModuleAi           ApplicationModule = 1024
+	ApplicationModuleSms          ApplicationModule = 2048
+	ApplicationModuleProject      ApplicationModule = 4096
+	ApplicationModuleCompliance   ApplicationModule = 8192
+	ApplicationModuleContacts     ApplicationModule = 16384
+	ApplicationModuleMarketplace  ApplicationModule = 32768
+	ApplicationModuleDiagnostics  ApplicationModule = 65536
+)
+
 // @DataContract
 type AiPlanModelDto struct {
 	// @DataMember
@@ -4498,8 +4515,6 @@ const (
 type AiPlanFeaturesDto struct {
 	// @DataMember
 	Attachments bool `json:"attachments,omitempty"`
-	// @DataMember
-	Rag bool `json:"rag,omitempty"`
 	// @DataMember
 	Memory bool `json:"memory,omitempty"`
 }
@@ -4881,6 +4896,26 @@ type SaveSmsTemplate struct {
 }
 
 // @DataContract
+type WorkflowStartEventDto struct {
+	/** @description database | membership | files | payments | ai. */
+	// @DataMember
+	// @ApiMember(Description="database | membership | files | payments | ai.", IsRequired=true)
+	Source string `json:"source"`
+	/** @description The event name, e.g. database.record.inserted, database.record.updated, membership.user.registered, files.file.uploaded, payments.order.paid. */
+	// @DataMember
+	// @ApiMember(Description="The event name, e.g. database.record.inserted, database.record.updated, membership.user.registered, files.file.uploaded, payments.order.paid.", IsRequired=true)
+	Event string `json:"event"`
+	/** @description Database only: the collection (schema unique name). */
+	// @DataMember
+	// @ApiMember(Description="Database only: the collection (schema unique name).")
+	Schema *string `json:"schema,omitempty"`
+	/** @description Optional sandbox code that must return true for a run to start (like a trigger's pre-execute code). */
+	// @DataMember
+	// @ApiMember(Description="Optional sandbox code that must return true for a run to start (like a trigger's pre-execute code).")
+	Condition *string `json:"condition,omitempty"`
+}
+
+// @DataContract
 type WorkflowStepRetryDto struct {
 	/** @description 0–10 automatic retries. */
 	// @DataMember
@@ -4936,6 +4971,10 @@ type WorkflowStepDto struct {
 	// @DataMember
 	// @ApiMember(Description="wait: the step when the wait times out; absent = the run fails (-022).")
 	OnTimeout *string `json:"onTimeout,omitempty"`
+	/** @description The earlier steps whose output this step also uses, beside its input (the output of the step it was reached from, @Model.Input): step ids. The step reads each as @Model.Steps.<id>.Output; the run keeps every step's output, so nothing has to be carried along. */
+	// @DataMember
+	// @ApiMember(Description="The earlier steps whose output this step also uses, beside its input (the output of the step it was reached from, @Model.Input): step ids. The step reads each as @Model.Steps.<id>.Output; the run keeps every step's output, so nothing has to be carried along.")
+	Uses []string `json:"uses,omitempty"`
 	// @DataMember
 	Retry *WorkflowStepRetryDto `json:"retry,omitempty"`
 	/** @description A step still running after it is failed with reason=timeout (default 300, cap 3600). */
@@ -5020,6 +5059,10 @@ type WorkflowDefinitionDto struct {
 	// @DataMember
 	// @ApiMember(Description="Optional JSON Schema (draft 2020-12, type object) of the manual-invoke payload.")
 	Inputs map[string]interface{} `json:"inputs,omitempty"`
+	/** @description Optional: the event that starts the workflow — { source: database | membership | files | payments | ai, event: e.g. database.record.inserted, schema: the collection (database only), condition: optional sandbox code that must return true }. Publishing writes the matching trigger; the trigger screens cannot change it. */
+	// @DataMember
+	// @ApiMember(Description="Optional: the event that starts the workflow — { source: database | membership | files | payments | ai, event: e.g. database.record.inserted, schema: the collection (database only), condition: optional sandbox code that must return true }. Publishing writes the matching trigger; the trigger screens cannot change it.")
+	Trigger *WorkflowStartEventDto `json:"trigger,omitempty"`
 	// @DataMember
 	Start *string `json:"start,omitempty"`
 	/** @description 1–200 steps. */
@@ -5225,9 +5268,11 @@ type PublicBrandDto struct {
 }
 
 type PublicSocialSignInDto struct {
-	Provider    string `json:"provider"`
-	DisplayName string `json:"displayName"`
-	StartPath   string `json:"startPath"`
+	Provider    string  `json:"provider"`
+	DisplayName string  `json:"displayName"`
+	StartPath   string  `json:"startPath"`
+	StartUrl    *string `json:"startUrl,omitempty"`
+	CallbackUrl *string `json:"callbackUrl,omitempty"`
 }
 
 type PublicPasswordPolicyDto struct {
@@ -5626,6 +5671,120 @@ type UsageBillingDto struct {
 }
 
 // @DataContract
+type CostsRegionRefDto struct {
+	// @DataMember
+	Code string `json:"code"`
+	// @DataMember
+	Name string `json:"name"`
+}
+
+// @DataContract
+type CostsPlanDto struct {
+	// @DataMember
+	Bundle *ManagedServiceBundle `json:"bundle,omitempty"`
+	// @DataMember
+	BillingPeriod *SubscriptionBillingPeriod `json:"billingPeriod,omitempty"`
+	// @DataMember
+	IsTrial bool `json:"isTrial,omitempty"`
+	// @DataMember
+	RenewsOn *time.Time `json:"renewsOn,omitempty"`
+	// @DataMember
+	EnabledProjects int `json:"enabledProjects,omitempty"`
+	// @DataMember
+	ProjectCap int `json:"projectCap,omitempty"`
+	// @DataMember
+	IncludedRegions *int `json:"includedRegions,omitempty"`
+	// @DataMember
+	Regions []CostsRegionRefDto `json:"regions"`
+}
+
+// @DataContract
+type CostsChargeDto struct {
+	// @DataMember
+	Name string `json:"name"`
+	// @DataMember
+	ClusterId *string `json:"clusterId,omitempty"`
+	// @DataMember
+	Cents int64 `json:"cents,omitempty"`
+}
+
+// @DataContract
+type CostsExtraUsageDto struct {
+	// @DataMember
+	TotalCents int64 `json:"totalCents,omitempty"`
+	// @DataMember
+	Waived *string `json:"waived,omitempty"`
+	// @DataMember
+	Lines []CostsChargeDto `json:"lines"`
+}
+
+// @DataContract
+type CostsDatabaseDto struct {
+	// @DataMember
+	ProjectId string `json:"projectId"`
+	// @DataMember
+	ProjectName string `json:"projectName"`
+	// @DataMember
+	Env string `json:"env"`
+	// @DataMember
+	IntegrationName string `json:"integrationName"`
+}
+
+// @DataContract
+type CostsClusterDto struct {
+	// @DataMember
+	Id string `json:"id"`
+	// @DataMember
+	DisplayName string `json:"displayName"`
+	// @DataMember
+	Region CostsRegionRefDto `json:"region"`
+	// @DataMember
+	TierCode string `json:"tierCode"`
+	// @DataMember
+	DatabaseCount int `json:"databaseCount,omitempty"`
+	// @DataMember
+	ThisMonthCents *int64 `json:"thisMonthCents,omitempty"`
+	// @DataMember
+	Databases []CostsDatabaseDto `json:"databases"`
+}
+
+// @DataContract
+type CostsAddOnDto struct {
+	// @DataMember
+	Code string `json:"code"`
+	// @DataMember
+	Name string `json:"name"`
+	// @DataMember
+	Quantity int `json:"quantity,omitempty"`
+}
+
+// @DataContract
+type CostsRegionDto struct {
+	// @DataMember
+	Region CostsRegionRefDto `json:"region"`
+	// @DataMember
+	ProjectCount int `json:"projectCount,omitempty"`
+	// @DataMember
+	Clusters []CostsClusterDto `json:"clusters"`
+}
+
+// @DataContract
+type CurrentMonthCostsDto struct {
+	// @DataMember
+	Period string `json:"period"`
+	// @DataMember
+	Plan CostsPlanDto `json:"plan"`
+	// @DataMember
+	ExtraUsage *CostsExtraUsageDto `json:"extraUsage,omitempty"`
+	// @DataMember
+	Clusters []CostsClusterDto `json:"clusters"`
+	// @DataMember
+	AddOns []CostsAddOnDto `json:"addOns"`
+	// @DataMember
+	OtherRegions []CostsRegionDto `json:"otherRegions"`
+}
+
+// @DataContract
 type PromotionSummaryDto struct {
 	// @DataMember
 	Added int `json:"added,omitempty"`
@@ -5877,6 +6036,10 @@ type ProjectBrandDto struct {
 	Logo *FileResourceRefDto `json:"logo,omitempty"`
 	// @DataMember
 	Icon *FileResourceRefDto `json:"icon,omitempty"`
+	// @DataMember
+	LogoEnv *string `json:"logoEnv,omitempty"`
+	// @DataMember
+	IconEnv *string `json:"iconEnv,omitempty"`
 }
 
 type NotificationsSettingsGroupDto struct {
@@ -5937,6 +6100,8 @@ type AuthenticationFlowSummaryDto struct {
 	Provider *string `json:"provider,omitempty"`
 	// @DataMember
 	PasswordComplexity *AuthenticationFlowPasswordPolicyDto `json:"passwordComplexity,omitempty"`
+	// @DataMember
+	RequireEmailVerification *bool `json:"requireEmailVerification,omitempty"`
 }
 
 // @DataContract
@@ -6009,6 +6174,8 @@ type TriggerDto struct {
 	ExecutionIdentityId *string `json:"executionIdentityId,omitempty"`
 	// @DataMember
 	ExecutionIdentity *ExecutionIdentitySummaryDto `json:"executionIdentity,omitempty"`
+	// @DataMember
+	ManagedByWorkflowId *string `json:"managedByWorkflowId,omitempty"`
 }
 
 // @DataContract
@@ -6113,6 +6280,8 @@ type MembershipDto struct {
 	CustomPolicies []PolicyItemDto `json:"customPolicies,omitempty"`
 	// @DataMember
 	SystemRoleAttachments []RoleItemDto `json:"systemRoleAttachments,omitempty"`
+	// @DataMember
+	SystemRoleAttachmentsRevisions map[string]int64 `json:"systemRoleAttachmentsRevisions,omitempty"`
 	// @DataMember
 	Authorization *AuthorizationDto `json:"authorization,omitempty"`
 	// @DataMember
@@ -6351,38 +6520,11 @@ type ProjectListItemDto struct {
 	ModulesCount int `json:"modulesCount,omitempty"`
 	// @DataMember
 	UsersCount int `json:"usersCount,omitempty"`
+	// @DataMember
+	Icon *FileResourceRefDto `json:"icon,omitempty"`
+	// @DataMember
+	IconEnv *string `json:"iconEnv,omitempty"`
 }
-
-type ProjectHealthSeverity string
-
-const (
-	ProjectHealthSeverityWarning ProjectHealthSeverity = "Warning"
-	ProjectHealthSeverityError                         = "Error"
-)
-
-// @Flags()
-type ApplicationModule int
-
-const (
-	ApplicationModuleAccount      ApplicationModule = 0
-	ApplicationModuleMembership   ApplicationModule = 1
-	ApplicationModuleDatabase     ApplicationModule = 2
-	ApplicationModuleFiles        ApplicationModule = 4
-	ApplicationModuleCode         ApplicationModule = 8
-	ApplicationModuleEmail        ApplicationModule = 16
-	ApplicationModulePush         ApplicationModule = 32
-	ApplicationModulePayment      ApplicationModule = 64
-	ApplicationModuleScheduler    ApplicationModule = 128
-	ApplicationModuleLogging      ApplicationModule = 256
-	ApplicationModuleServerEvents ApplicationModule = 512
-	ApplicationModuleAi           ApplicationModule = 1024
-	ApplicationModuleSms          ApplicationModule = 2048
-	ApplicationModuleProject      ApplicationModule = 4096
-	ApplicationModuleCompliance   ApplicationModule = 8192
-	ApplicationModuleContacts     ApplicationModule = 16384
-	ApplicationModuleMarketplace  ApplicationModule = 32768
-	ApplicationModuleDiagnostics  ApplicationModule = 65536
-)
 
 // @DataContract
 type ProjectHealthWarningDto struct {
@@ -6443,6 +6585,12 @@ type ProjectHealthDto struct {
 	// @DataMember
 	Warnings []ProjectHealthWarningDto `json:"warnings"`
 	// @DataMember
+	WarningsTotal int `json:"warningsTotal,omitempty"`
+	// @DataMember
+	PageNumber int `json:"pageNumber,omitempty"`
+	// @DataMember
+	PageSize *int `json:"pageSize,omitempty"`
+	// @DataMember
 	Stats ProjectHealthStatsDto `json:"stats"`
 	// @DataMember
 	SkippedChecks []ProjectHealthSkippedCheckDto `json:"skippedChecks"`
@@ -6472,20 +6620,6 @@ type ProjectAiPlansDto struct {
 	Roles []AiPlanRoleAssignmentDto `json:"roles"`
 	// @DataMember
 	DefaultPlanId *string `json:"defaultPlanId,omitempty"`
-}
-
-// @DataContract
-type AiUserPlanAssignmentDto struct {
-	// @DataMember
-	UserId string `json:"userId"`
-	// @DataMember
-	PlanId string `json:"planId"`
-}
-
-// @DataContract
-type AiUserPlansDto struct {
-	// @DataMember
-	Users []AiUserPlanAssignmentDto `json:"users"`
 }
 
 // @DataContract
@@ -6658,6 +6792,66 @@ type AuthDto struct {
 	CredentialVersion *string             `json:"credentialVersion,omitempty"`
 }
 
+// @DataContract
+type TeamMemberRoleDto struct {
+	// @DataMember
+	RoleId string `json:"roleId"`
+	// @DataMember
+	Environments []string `json:"environments"`
+	// @DataMember
+	Projects []string `json:"projects"`
+}
+
+// @DataContract
+type TeamMemberPushDeviceDto struct {
+	// @DataMember
+	Id string `json:"id"`
+	// @DataMember
+	DeviceOs string `json:"deviceOs"`
+	// @DataMember
+	DeviceName *string `json:"deviceName,omitempty"`
+	// @DataMember
+	Brand *string `json:"brand,omitempty"`
+	// @DataMember
+	ModelName *string `json:"modelName,omitempty"`
+	// @DataMember
+	OsName *string `json:"osName,omitempty"`
+	// @DataMember
+	OsVersion *string `json:"osVersion,omitempty"`
+	// @DataMember
+	AppVersion *string `json:"appVersion,omitempty"`
+	// @DataMember
+	UpdatedAtUtc *time.Time `json:"updatedAtUtc,omitempty"`
+}
+
+// @DataContract
+type TeamMemberDetailsDto struct {
+	// @DataMember
+	Id string `json:"id"`
+	// @DataMember
+	Email *string `json:"email,omitempty"`
+	// @DataMember
+	DisplayName *string `json:"displayName,omitempty"`
+	// @DataMember
+	FirstName *string `json:"firstName,omitempty"`
+	// @DataMember
+	LastName *string `json:"lastName,omitempty"`
+	// @DataMember
+	FullName *string `json:"fullName,omitempty"`
+	// @DataMember
+	Phone *string `json:"phone,omitempty"`
+	// @DataMember
+	Status AuthStatus `json:"status,omitempty"`
+	// @DataMember
+	IsAccountOwner bool `json:"isAccountOwner,omitempty"`
+	// @DataMember
+	Roles []TeamMemberRoleDto `json:"roles"`
+	// @DataMember
+	PushDevices []TeamMemberPushDeviceDto `json:"pushDevices"`
+	// @DataMember
+	CreatedOn time.Time `json:"createdOn,omitempty"`
+}
+
 type AccountPasswordPolicyDto struct {
 	MinLength      int     `json:"minLength,omitempty"`
 	MaxLength      *int    `json:"maxLength,omitempty"`
@@ -6695,6 +6889,16 @@ type AccountPasskeyListItemDto struct {
 	RegisteredOnUtc time.Time `json:"registeredOnUtc,omitempty"`
 	LastUsedOnUtc   time.Time `json:"lastUsedOnUtc,omitempty"`
 	IsRevoked       bool      `json:"isRevoked,omitempty"`
+}
+
+// @DataContract
+type AccountEmailPreferencesDto struct {
+	// @DataMember
+	GettingStartedTips bool `json:"gettingStartedTips,omitempty"`
+	// @DataMember
+	NewsAndOffers bool `json:"newsAndOffers,omitempty"`
+	// @DataMember
+	AlwaysSent []string `json:"alwaysSent"`
 }
 
 // @DataContract
@@ -6837,6 +7041,8 @@ type TriggerProjectionList struct {
 	IsEnabled bool `json:"isEnabled,omitempty"`
 	// @DataMember
 	ExecutionIdentityId *string `json:"executionIdentityId,omitempty"`
+	// @DataMember
+	ManagedByWorkflowId *string `json:"managedByWorkflowId,omitempty"`
 }
 
 // @DataContract
@@ -6973,6 +7179,8 @@ type MembershipEmailPreferencesDto struct {
 	InvitationViaEmail *MembershipEmailActionSettingsDto `json:"invitationViaEmail,omitempty"`
 	// @DataMember
 	DeactivationViaEmail *MembershipEmailActionSettingsDto `json:"deactivationViaEmail,omitempty"`
+	// @DataMember
+	PasswordChangedViaEmail *MembershipEmailActionSettingsDto `json:"passwordChangedViaEmail,omitempty"`
 }
 
 // @DataContract
@@ -7043,6 +7251,8 @@ type MembershipAuthorizationViewDto struct {
 	AllowAnyoneToSignUp bool `json:"allowAnyoneToSignUp,omitempty"`
 	// @DataMember
 	WelcomeEmailTriggers []string `json:"welcomeEmailTriggers"`
+	// @DataMember
+	RequireEmailVerification bool `json:"requireEmailVerification,omitempty"`
 }
 
 // @DataContract
@@ -7103,6 +7313,8 @@ type MembershipAuthenticationViewDto struct {
 	CredentialsSettings *MembershipCredentialsSettingsDto `json:"credentialsSettings,omitempty"`
 	// @DataMember
 	Flows []string `json:"flows"`
+	// @DataMember
+	AppReturnUrls []string `json:"appReturnUrls"`
 }
 
 // @DataContract
@@ -7505,16 +7717,6 @@ type NetworkAddressesDto struct {
 	Addresses []string `json:"addresses"`
 }
 
-// @DataContract
-type IntegrationTestResultItemDto struct {
-	// @DataMember
-	Operation string `json:"operation"`
-	// @DataMember
-	Result string `json:"result"`
-	// @DataMember
-	Errors *IReadOnlyList[string] `json:"errors,omitempty"`
-}
-
 type MongoDbAggregateListProjection struct {
 	// @DataMember
 	ViewId string `json:"viewId"`
@@ -7537,6 +7739,13 @@ type FilesIntegrationListProjection struct {
 	IntegrationListProjection
 	// @DataMember
 	Provider FileProvider `json:"provider,omitempty"`
+}
+
+type IntegrationSecretDto struct {
+	Key        string `json:"key"`
+	Field      string `json:"field"`
+	IsSet      bool   `json:"isSet,omitempty"`
+	IsOptional bool   `json:"isOptional,omitempty"`
 }
 
 type KeylessIntegrationSetupTemplate struct {
@@ -7825,6 +8034,74 @@ type WorkflowVersionDiffDto struct {
 }
 
 // @DataContract
+type WorkflowPortOutputDto struct {
+	// @DataMember
+	Format string `json:"format"`
+	// @DataMember
+	Collection *string `json:"collection,omitempty"`
+	// @DataMember
+	Choices []string `json:"choices"`
+	// @DataMember
+	Description *string `json:"description,omitempty"`
+	// @DataMember
+	Value *string `json:"value,omitempty"`
+}
+
+// @DataContract
+type WorkflowPortInputDto struct {
+	// @DataMember
+	From string `json:"from"`
+	// @DataMember
+	Exit string `json:"exit"`
+	// @DataMember
+	Format string `json:"format"`
+	// @DataMember
+	Collection *string `json:"collection,omitempty"`
+}
+
+// @DataContract
+type WorkflowPortUsedDto struct {
+	// @DataMember
+	StepId string `json:"stepId"`
+	// @DataMember
+	Format string `json:"format"`
+	// @DataMember
+	Collection *string `json:"collection,omitempty"`
+}
+
+// @DataContract
+type WorkflowPortTakeDto struct {
+	// @DataMember
+	Field string `json:"field"`
+	// @DataMember
+	Accepts []string `json:"accepts"`
+}
+
+// @DataContract
+type WorkflowStepPortsDto struct {
+	// @DataMember
+	StepId string `json:"stepId"`
+	// @DataMember
+	Inputs []WorkflowPortInputDto `json:"inputs"`
+	// @DataMember
+	Output WorkflowPortOutputDto `json:"output"`
+	// @DataMember
+	Uses []WorkflowPortUsedDto `json:"uses"`
+	// @DataMember
+	Takes []WorkflowPortTakeDto `json:"takes"`
+}
+
+// @DataContract
+type WorkflowPortsDto struct {
+	// @DataMember
+	Start WorkflowPortOutputDto `json:"start"`
+	// @DataMember
+	StartEvent *string `json:"startEvent,omitempty"`
+	// @DataMember
+	Steps []WorkflowStepPortsDto `json:"steps"`
+}
+
+// @DataContract
 type WorkflowLastRunDto struct {
 	// @DataMember
 	RunId string `json:"runId"`
@@ -7875,6 +8152,10 @@ type WorkflowStepKindSchemaDto struct {
 	// @DataMember
 	OutputSchema map[string]interface{} `json:"outputSchema,omitempty"`
 	// @DataMember
+	OutputFormats []string `json:"outputFormats"`
+	// @DataMember
+	OutputDescription *string `json:"outputDescription,omitempty"`
+	// @DataMember
 	Requires []string `json:"requires"`
 }
 
@@ -7882,6 +8163,30 @@ type WorkflowStepKindSchemaDto struct {
 type WorkflowBindingFamilyDto struct {
 	// @DataMember
 	Family string `json:"family"`
+	// @DataMember
+	Description string `json:"description"`
+}
+
+// @DataContract
+type WorkflowFormatDto struct {
+	// @DataMember
+	Id string `json:"id"`
+	// @DataMember
+	Label string `json:"label"`
+	// @DataMember
+	Description string `json:"description"`
+}
+
+// @DataContract
+type WorkflowStartOutputDto struct {
+	// @DataMember
+	Source string `json:"source"`
+	// @DataMember
+	Event *string `json:"event,omitempty"`
+	// @DataMember
+	Format string `json:"format"`
+	// @DataMember
+	Reads []string `json:"reads"`
 	// @DataMember
 	Description string `json:"description"`
 }
@@ -7896,6 +8201,12 @@ type WorkflowSchemaDto struct {
 	StepKinds []WorkflowStepKindSchemaDto `json:"stepKinds"`
 	// @DataMember
 	Bindings []WorkflowBindingFamilyDto `json:"bindings"`
+	// @DataMember
+	Formats []WorkflowFormatDto `json:"formats"`
+	// @DataMember
+	StartEvents []WorkflowStartOutputDto `json:"startEvents"`
+	// @DataMember
+	TriggerSchemas map[string]interface{} `json:"triggerSchemas"`
 }
 
 // @DataContract
@@ -8548,16 +8859,17 @@ type PaymentsWebhookRunOrderDto struct {
 }
 
 type PaymentsWebhookRunActionDto struct {
-	TriggerId   string    `json:"triggerId"`
-	TriggerName *string   `json:"triggerName,omitempty"`
-	Action      *string   `json:"action,omitempty"`
-	Status      string    `json:"status"`
-	Reason      *string   `json:"reason,omitempty"`
-	Queue       *string   `json:"queue,omitempty"`
-	MessageId   *string   `json:"messageId,omitempty"`
-	Deliveries  *int      `json:"deliveries,omitempty"`
-	NorbixEvent string    `json:"norbixEvent"`
-	At          time.Time `json:"at,omitempty"`
+	TriggerId    string    `json:"triggerId"`
+	TriggerName  *string   `json:"triggerName,omitempty"`
+	Action       *string   `json:"action,omitempty"`
+	Status       string    `json:"status"`
+	Reason       *string   `json:"reason,omitempty"`
+	Queue        *string   `json:"queue,omitempty"`
+	MessageId    *string   `json:"messageId,omitempty"`
+	Deliveries   *int      `json:"deliveries,omitempty"`
+	NorbixEvent  string    `json:"norbixEvent"`
+	At           time.Time `json:"at,omitempty"`
+	TriggerRunId *string   `json:"triggerRunId,omitempty"`
 }
 
 type PaymentsWebhookRunDto struct {
@@ -8899,6 +9211,32 @@ type LlmIntegrationListProjection struct {
 	Models       []LlmModelOptionDto `json:"models"`
 }
 
+// @DataContract
+type LlmModelSuggestionDto struct {
+	// @DataMember
+	Id string `json:"id"`
+	// @DataMember
+	Provider LlmProvider `json:"provider,omitempty"`
+	// @DataMember
+	Vendor string `json:"vendor"`
+	// @DataMember
+	ModelId string `json:"modelId"`
+	// @DataMember
+	DisplayName string `json:"displayName"`
+	// @DataMember
+	Description *string `json:"description,omitempty"`
+	// @DataMember
+	Tags []string `json:"tags"`
+	// @DataMember
+	ContextWindow *int `json:"contextWindow,omitempty"`
+	// @DataMember
+	Order int `json:"order,omitempty"`
+	// @DataMember
+	ModelsPageUrl *string `json:"modelsPageUrl,omitempty"`
+	// @DataMember
+	CheckedOn string `json:"checkedOn"`
+}
+
 type McpIntegrationListProjection struct {
 	IntegrationListProjection
 	McpProvider McpProvider  `json:"mcpProvider,omitempty"`
@@ -9126,6 +9464,20 @@ type ResolvedResourceEntry struct {
 	Status     ResolvedRefStatus `json:"status,omitempty"`
 	Resolved   *interface{}      `json:"resolved,omitempty"`
 	Diagnostic *string           `json:"diagnostic,omitempty"`
+}
+
+// @DataContract
+type UserAiPlanDto struct {
+	// @DataMember
+	UserId string `json:"userId"`
+	// @DataMember
+	PlanId *string `json:"planId,omitempty"`
+	// @DataMember
+	PlanName *string `json:"planName,omitempty"`
+	// @DataMember
+	Reason string `json:"reason"`
+	// @DataMember
+	RoleId *string `json:"roleId,omitempty"`
 }
 
 // @DataContract
@@ -9382,6 +9734,8 @@ type EmailCampaignDto struct {
 	Template EmailTemplateDto `json:"template"`
 	// @DataMember
 	ValidationIntegrationId *string `json:"validationIntegrationId,omitempty"`
+	// @DataMember
+	AttachmentFileIds []string `json:"attachmentFileIds,omitempty"`
 	// @DataMember
 	TemplateIsSystem bool `json:"templateIsSystem,omitempty"`
 }
@@ -9654,6 +10008,16 @@ type RemovedRecipientDto struct {
 }
 
 // @DataContract
+type SentAttachmentDto struct {
+	// @DataMember
+	FileName string `json:"fileName"`
+	// @DataMember
+	SizeBytes int64 `json:"sizeBytes,omitempty"`
+	// @DataMember
+	ContentType string `json:"contentType"`
+}
+
+// @DataContract
 type EmailCampaignBatchNotificationDto struct {
 	CampaignBatchNotificationDto
 	// @DataMember
@@ -9664,6 +10028,8 @@ type EmailCampaignBatchNotificationDto struct {
 	RemovedRecipients []RemovedRecipientDto `json:"removedRecipients,omitempty"`
 	// @DataMember
 	Content *EmailMessageContentDto `json:"content,omitempty"`
+	// @DataMember
+	Attachments []SentAttachmentDto `json:"attachments,omitempty"`
 	// @DataMember
 	TransactionalKind *string `json:"transactionalKind,omitempty"`
 }
@@ -9935,6 +10301,16 @@ const (
 	DeploymentModeEnterprise                = "Enterprise"
 )
 
+type SupportCaseSource string
+
+const (
+	SupportCaseSourceCloud SupportCaseSource = "Cloud"
+	SupportCaseSourceApi                     = "Api"
+	SupportCaseSourceCli                     = "Cli"
+	SupportCaseSourceSdk                     = "Sdk"
+	SupportCaseSourceMcp                     = "Mcp"
+)
+
 // @DataContract
 type SupportCaseDto struct {
 	// @DataMember
@@ -9976,11 +10352,27 @@ type SupportCaseDto struct {
 	// @DataMember
 	Resolution *string `json:"resolution,omitempty"`
 	// @DataMember
+	AssigneeId *string `json:"assigneeId,omitempty"`
+	// @DataMember
+	AssigneeName *string `json:"assigneeName,omitempty"`
+	// @DataMember
+	Source *SupportCaseSource `json:"source,omitempty"`
+	// @DataMember
+	Automatic bool `json:"automatic,omitempty"`
+	// @DataMember
+	ReportedBy *string `json:"reportedBy,omitempty"`
+	// @DataMember
 	MessageCount int `json:"messageCount,omitempty"`
 	// @DataMember
 	CountedMessageIds []string `json:"countedMessageIds,omitempty"`
 	// @DataMember
 	LastMessageOn *int64 `json:"lastMessageOn,omitempty"`
+	// @DataMember
+	AttachmentCount int `json:"attachmentCount,omitempty"`
+	// @DataMember
+	AttachmentIds []string `json:"attachmentIds,omitempty"`
+	// @DataMember
+	RemovedAttachmentIds []string `json:"removedAttachmentIds,omitempty"`
 }
 
 type SupportMessageAuthorKind string
@@ -10008,6 +10400,32 @@ type SupportCaseMessageDto struct {
 	Body string `json:"body"`
 	// @DataMember
 	SentOn int64 `json:"sentOn,omitempty"`
+	// @DataMember
+	Evidence map[string]string `json:"evidence,omitempty"`
+}
+
+// @DataContract
+type SupportCaseAttachmentDto struct {
+	// @DataMember
+	Id string `json:"id"`
+	// @DataMember
+	CaseId string `json:"caseId"`
+	// @DataMember
+	FileName string `json:"fileName"`
+	// @DataMember
+	SizeBytes int64 `json:"sizeBytes,omitempty"`
+	// @DataMember
+	ContentType string `json:"contentType"`
+	// @DataMember
+	AddedByKind SupportMessageAuthorKind `json:"addedByKind,omitempty"`
+	// @DataMember
+	AddedById *string `json:"addedById,omitempty"`
+	// @DataMember
+	AddedOn int64 `json:"addedOn,omitempty"`
+	// @DataMember
+	AddedByYou bool `json:"addedByYou,omitempty"`
+	// @DataMember
+	CanDelete bool `json:"canDelete,omitempty"`
 }
 
 // @DataContract
@@ -10016,6 +10434,8 @@ type SupportCaseDetailDto struct {
 	Case SupportCaseDto `json:"case"`
 	// @DataMember
 	Messages []SupportCaseMessageDto `json:"messages"`
+	// @DataMember
+	Attachments []SupportCaseAttachmentDto `json:"attachments"`
 }
 
 // @DataContract
@@ -10040,6 +10460,12 @@ type SupportCaseListProjection struct {
 	MessageCount int `json:"messageCount,omitempty"`
 	// @DataMember
 	LastMessageOn *int64 `json:"lastMessageOn,omitempty"`
+	// @DataMember
+	Source *SupportCaseSource `json:"source,omitempty"`
+	// @DataMember
+	Automatic bool `json:"automatic,omitempty"`
+	// @DataMember
+	AttachmentCount int `json:"attachmentCount,omitempty"`
 }
 
 // @DataContract
@@ -10213,6 +10639,7 @@ type EchoResponse struct {
 
 type PublicProjectConfigDto struct {
 	DisplayName string          `json:"displayName"`
+	WebsiteUrl  *string         `json:"websiteUrl,omitempty"`
 	Branding    *PublicBrandDto `json:"branding,omitempty"`
 	Auth        PublicAuthDto   `json:"auth"`
 	AiChat      PublicAiChatDto `json:"aiChat"`
@@ -10316,6 +10743,10 @@ type CreateStripeCheckoutSessionResponse struct {
 	TrialIncluded bool `json:"trialIncluded,omitempty"`
 	// @DataMember
 	NoTrialReason *string `json:"noTrialReason,omitempty"`
+	// @DataMember
+	ClientSecret *string `json:"clientSecret,omitempty"`
+	// @DataMember
+	PublishableKey *string `json:"publishableKey,omitempty"`
 }
 
 // @DataContract
@@ -10366,6 +10797,11 @@ type TrialAvailabilityResponse struct {
 type GetAccountUsageBillingResponse struct {
 	ResponseBase
 	Item *UsageBillingDto `json:"item,omitempty"`
+}
+
+type GetAccountCurrentMonthCostsResponse struct {
+	ResponseBase
+	Item *CurrentMonthCostsDto `json:"item,omitempty"`
 }
 
 type PromoteEnvironmentResponse struct {
@@ -10444,11 +10880,6 @@ type UpdateProjectAiPlansResponse struct {
 	PlanIds []string `json:"planIds"`
 }
 
-type GetProjectAiUserPlansResponse struct {
-	ResponseBase
-	Result *AiUserPlansDto `json:"result,omitempty"`
-}
-
 type GetProjectAiSettingsResponse struct {
 	ResponseBase
 	Result *ProjectAiSettingsDto `json:"result,omitempty"`
@@ -10471,6 +10902,10 @@ type CreateAccountResponse struct {
 	IdResponse
 	// @DataMember
 	Token *string `json:"token,omitempty"`
+	// @DataMember
+	Auth *ss.AuthenticateResponse `json:"auth,omitempty"`
+	// @DataMember
+	Meta map[string]string `json:"meta,omitempty"`
 }
 
 type AccountTrustedDevicesResponse struct {
@@ -10503,6 +10938,11 @@ type AccountTeamTwoFactorResponse struct {
 type GetAccountCollaboratorsResponse struct {
 	ResponseBase
 	List *PaginatedResponse[AuthDto] `json:"list,omitempty"`
+}
+
+type GetTeamMemberResponse struct {
+	ResponseBase
+	Item *TeamMemberDetailsDto `json:"item,omitempty"`
 }
 
 type GetAccountPasswordPolicyResponse struct {
@@ -10565,6 +11005,18 @@ type AccountPasskeyListResponse struct {
 type AccountPasskeyEnrollmentResponse struct {
 	ResponseBase
 	RecoveryCodes []string `json:"recoveryCodes,omitempty"`
+}
+
+// @DataContract
+type OnboardingEmailsResponse struct {
+	ResponseBase
+	// @DataMember
+	Stopped bool `json:"stopped,omitempty"`
+}
+
+type MyEmailPreferencesResponse struct {
+	ResponseBase
+	Item *AccountEmailPreferencesDto `json:"item,omitempty"`
 }
 
 type GetMyAccountUserProfileResponse struct {
@@ -10901,6 +11353,11 @@ type GetFilesIntegrationsResponse struct {
 	AvailableProviders   []FileProvider                                     `json:"availableProviders"`
 }
 
+type GetIntegrationSecretsResponse struct {
+	ResponseBase
+	Result []IntegrationSecretDto `json:"result"`
+}
+
 type GetKeylessIntegrationSetupResponse struct {
 	ResponseBase
 	IntegrationId     *string                           `json:"integrationId,omitempty"`
@@ -11120,6 +11577,8 @@ type ValidateCodeWorkflowResponse struct {
 	Errors []WorkflowValidationIssueDto `json:"errors"`
 	// @DataMember
 	Warnings []WorkflowValidationIssueDto `json:"warnings"`
+	// @DataMember
+	Ports *WorkflowPortsDto `json:"ports,omitempty"`
 }
 
 // @DataContract
@@ -11479,6 +11938,19 @@ type TestPaymentsIntegrationResponse struct {
 	Items *IReadOnlyList[IntegrationTestResultItemDto] `json:"items,omitempty"`
 }
 
+// @DataContract
+type StartPaymentsIntegrationTestPaymentResponse struct {
+	ResponseBase
+	// @DataMember
+	PayUrl *string `json:"payUrl,omitempty"`
+	// @DataMember
+	Reference *string `json:"reference,omitempty"`
+	// @DataMember
+	AmountMinor int64 `json:"amountMinor,omitempty"`
+	// @DataMember
+	Currency *string `json:"currency,omitempty"`
+}
+
 type GetQuickConnectProvidersResponse struct {
 	ResponseBase
 	Providers []QuickConnectProviderDto `json:"providers"`
@@ -11662,6 +12134,7 @@ type AuthDeviceStartResponse struct {
 	UserCode                *string `json:"userCode,omitempty"`
 	VerificationUri         *string `json:"verificationUri,omitempty"`
 	VerificationUriComplete *string `json:"verificationUriComplete,omitempty"`
+	SignInText              *string `json:"signInText,omitempty"`
 	ExpiresIn               int     `json:"expiresIn,omitempty"`
 	Interval                int     `json:"interval,omitempty"`
 }
@@ -11743,6 +12216,11 @@ type GetLlmIntegrationsResponse struct {
 	ResponseBase
 	DefaultIntegrationId *string                                          `json:"defaultIntegrationId,omitempty"`
 	List                 *PaginatedResponse[LlmIntegrationListProjection] `json:"list,omitempty"`
+}
+
+type GetLlmModelSuggestionsResponse struct {
+	ResponseBase
+	Items []LlmModelSuggestionDto `json:"items"`
 }
 
 // @DataContract
@@ -11833,6 +12311,11 @@ type ResolveResourcesResponse struct {
 	Resolved IReadOnlyList[ResolvedResourceEntry] `json:"resolved"`
 }
 
+type GetUserAiPlanResponse struct {
+	ResponseBase
+	Item *UserAiPlanDto `json:"item,omitempty"`
+}
+
 type GetContactResponse struct {
 	ResponseBase
 	Item *UserDto `json:"item,omitempty"`
@@ -11861,6 +12344,23 @@ type GetFolderFilesResponse struct {
 	List          *PaginatedResponse[FileResourceRefDto] `json:"list,omitempty"`
 	Folders       *IList[string]                         `json:"folders,omitempty"`
 	PublicFolders *IList[PublicFolderDto]                `json:"publicFolders,omitempty"`
+}
+
+type ImportFileFromLinkResponse struct {
+	ResponseBase
+	Path        *string `json:"path,omitempty"`
+	FileName    *string `json:"fileName,omitempty"`
+	SizeBytes   *int64  `json:"sizeBytes,omitempty"`
+	ContentType *string `json:"contentType,omitempty"`
+	Verified    *bool   `json:"verified,omitempty"`
+}
+
+type RequestFileUploadLinkResponse struct {
+	ResponseBase
+	UploadUrl   *string `json:"uploadUrl,omitempty"`
+	Method      *string `json:"method,omitempty"`
+	ContentType *string `json:"contentType,omitempty"`
+	Next        *string `json:"next,omitempty"`
 }
 
 type GetCollectionImportResponse struct {
@@ -12092,6 +12592,18 @@ type GetSupportCaseResponse struct {
 type GetSupportCasesResponse struct {
 	ResponseBase
 	List *PaginatedResponse[SupportCaseListProjection] `json:"list,omitempty"`
+}
+
+type ReportNorbixIssueResponse struct {
+	ResponseBase
+	CaseId          *string `json:"caseId,omitempty"`
+	AlreadyReported bool    `json:"alreadyReported,omitempty"`
+	TimesReported   int     `json:"timesReported,omitempty"`
+}
+
+type GetSupportCaseAttachmentsResponse struct {
+	ResponseBase
+	Result []SupportCaseAttachmentDto `json:"result,omitempty"`
 }
 
 type GetDiagnosticPacksResponse struct {
@@ -13185,6 +13697,8 @@ type CreateStripeCheckoutSession struct {
 	WithoutTrial *bool `json:"withoutTrial,omitempty"`
 	// @DataMember
 	TrialInvite *string `json:"trialInvite,omitempty"`
+	// @DataMember
+	Embedded *bool `json:"embedded,omitempty"`
 }
 
 func (CreateStripeCheckoutSession) CreateResponse() (r CreateStripeCheckoutSessionResponse) { return }
@@ -13298,6 +13812,16 @@ type GetAccountUsageBilling struct {
 
 func (GetAccountUsageBilling) CreateResponse() (r GetAccountUsageBillingResponse) { return }
 func (GetAccountUsageBilling) HttpMethod() string                                 { return "GET" }
+
+/** @description Get the account's current month costs: plan, extra usage, database clusters with their databases, add-ons, other regions. */
+// @Route("/{version}/account/costs/current-month", "GET")
+// @Api(Description="Get the account's current month costs: plan, extra usage, database clusters with their databases, add-ons, other regions.")
+type GetAccountCurrentMonthCosts struct {
+	RequestBase
+}
+
+func (GetAccountCurrentMonthCosts) CreateResponse() (r GetAccountCurrentMonthCostsResponse) { return }
+func (GetAccountCurrentMonthCosts) HttpMethod() string                                      { return "GET" }
 
 // @Route("/{version}/account/verify", "POST")
 type VerifyAccount struct {
@@ -13615,6 +14139,22 @@ type GetProjectHealth struct {
 	// @DataMember
 	// @ApiMember(Description="Days the user and e-mail numbers cover: 7, 30 (default) or 90. The problem list is the same for every period.")
 	PeriodDays *int `json:"periodDays,omitempty"`
+	/** @description Only problems of this severity: Warning or Error. Empty = both. */
+	// @DataMember
+	// @ApiMember(Description="Only problems of this severity: Warning or Error. Empty = both.")
+	Severity *ProjectHealthSeverity `json:"severity,omitempty"`
+	/** @description Only problems of this module (Email, Files, Payments, …). Empty = every module. */
+	// @DataMember
+	// @ApiMember(Description="Only problems of this module (Email, Files, Payments, …). Empty = every module.")
+	Module *ApplicationModule `json:"module,omitempty"`
+	/** @description The page of problems to return, 0-based. Used with pageSize. */
+	// @DataMember
+	// @ApiMember(Description="The page of problems to return, 0-based. Used with pageSize.")
+	PageNumber int `json:"pageNumber,omitempty"`
+	/** @description Problems per page, 1 to 100. Empty = every matching problem. warningsTotal says how many match. */
+	// @DataMember
+	// @ApiMember(Description="Problems per page, 1 to 100. Empty = every matching problem. warningsTotal says how many match.")
+	PageSize *int `json:"pageSize,omitempty"`
 }
 
 func (GetProjectHealth) CreateResponse() (r GetProjectHealthResponse) { return }
@@ -13733,23 +14273,13 @@ type UpdateProjectAiPlanAssignments struct {
 	/** @description Role → plan rows, in order; the first row whose role the user has wins. */
 	// @ApiMember(Description="Role → plan rows, in order; the first row whose role the user has wins.")
 	Roles []AiPlanRoleAssignmentDto `json:"roles,omitempty"`
-	/** @description Plan id (aip_…) of users with no per-user plan and no mapped role. Empty = no default. */
-	// @ApiMember(Description="Plan id (aip_…) of users with no per-user plan and no mapped role. Empty = no default.")
+	/** @description Plan id (aip_…) of users with no mapped role. Empty = no default. */
+	// @ApiMember(Description="Plan id (aip_…) of users with no mapped role. Empty = no default.")
 	DefaultPlanId *string `json:"defaultPlanId,omitempty"`
 }
 
 func (UpdateProjectAiPlanAssignments) CreateResponse() (r EmptyResponse) { return }
 func (UpdateProjectAiPlanAssignments) HttpMethod() string                { return "PUT" }
-
-/** @description Lists the users that have their own end-user AI plan */
-// @Route("/{version}/account/projects/{projectId}/ai/plans/users", "GET")
-// @Api(Description="Lists the users that have their own end-user AI plan")
-type GetProjectAiUserPlans struct {
-	CodeMashRequestBase
-}
-
-func (GetProjectAiUserPlans) CreateResponse() (r GetProjectAiUserPlansResponse) { return }
-func (GetProjectAiUserPlans) HttpMethod() string                                { return "GET" }
 
 /** @description Reads the project's AI chat settings for end users: on/off, default LLM and assistants */
 // @Route("/{version}/account/projects/{projectId}/ai/settings", "GET")
@@ -14259,6 +14789,19 @@ type GetAccountCollaborators struct {
 func (GetAccountCollaborators) CreateResponse() (r GetAccountCollaboratorsResponse) { return }
 func (GetAccountCollaborators) HttpMethod() string                                  { return "GET" }
 
+/** @description Gets one team member: names, e-mail, phone, account roles and push devices */
+// @Route("/{version}/account/team/member/{MemberId}", "GET")
+// @Api(Description="Gets one team member: names, e-mail, phone, account roles and push devices")
+type GetTeamMember struct {
+	RequestBase
+	/** @description The team member's id (usr_…). */
+	// @ApiMember(Description="The team member's id (usr_…).", IsRequired=true, ParameterType="path")
+	MemberId string `json:"memberId"`
+}
+
+func (GetTeamMember) CreateResponse() (r GetTeamMemberResponse) { return }
+func (GetTeamMember) HttpMethod() string                        { return "GET" }
+
 // @Route("/{version}/account/team/password-policy", "GET")
 type GetAccountPasswordPolicy struct {
 	RequestBase
@@ -14372,9 +14915,9 @@ type CancelTeamInvitation struct {
 func (CancelTeamInvitation) CreateResponse() (r IdResponse) { return }
 func (CancelTeamInvitation) HttpMethod() string             { return "DELETE" }
 
-/** @description Updates a team member's display name and/or account roles */
+/** @description Updates a team member's display name, phone and/or account roles */
 // @Route("/{version}/account/team/member", "PUT")
-// @Api(Description="Updates a team member's display name and/or account roles")
+// @Api(Description="Updates a team member's display name, phone and/or account roles")
 type UpdateTeamMember struct {
 	RequestBase
 	/** @description The team member's id (usr_…), as get_account_collaborators lists it. */
@@ -14386,6 +14929,9 @@ type UpdateTeamMember struct {
 	/** @description The member's account roles after the change — REPLACES the current ones. Omit to keep the roles; an empty list removes every account role (the member stays on the team). */
 	// @ApiMember(Description="The member's account roles after the change — REPLACES the current ones. Omit to keep the roles; an empty list removes every account role (the member stays on the team).")
 	Roles []TeamMemberRoleInput `json:"roles,omitempty"`
+	/** @description The member's phone in E.164 format (+ and the country code, then digits, e.g. +37060000000). Omit to keep it; an empty string removes it. */
+	// @ApiMember(Description="The member's phone in E.164 format (+ and the country code, then digits, e.g. +37060000000). Omit to keep it; an empty string removes it.")
+	Phone *string `json:"phone,omitempty"`
 }
 
 func (UpdateTeamMember) CreateResponse() (r IdResponse) { return }
@@ -14615,6 +15161,57 @@ func (AccountVerifyPasskeyEnrollmentRequest) CreateResponse() (r AccountPasskeyE
 	return
 }
 func (AccountVerifyPasskeyEnrollmentRequest) HttpMethod() string { return "POST" }
+
+// @Route("/{version}/account/emails/onboarding/{Token}", "GET")
+// @Route("/v3/v3/account/emails/onboarding/{Token}", "GET")
+// @DataContract
+type OpenOnboardingEmailsLink struct {
+	RequestBase
+	// @DataMember
+	Token string `json:"token"`
+}
+
+func (OpenOnboardingEmailsLink) CreateResponse() (r OnboardingEmailsResponse) { return }
+func (OpenOnboardingEmailsLink) HttpMethod() string                           { return "GET" }
+
+// @Route("/{version}/account/emails/onboarding/{Token}", "POST")
+// @Route("/v3/v3/account/emails/onboarding/{Token}", "POST")
+// @DataContract
+type UseOnboardingEmailsLink struct {
+	RequestBase
+	// @DataMember
+	Token string `json:"token"`
+	// @DataMember
+	Action *string `json:"action,omitempty"`
+}
+
+func (UseOnboardingEmailsLink) CreateResponse() (r OnboardingEmailsResponse) { return }
+func (UseOnboardingEmailsLink) HttpMethod() string                           { return "POST" }
+
+// @Route("/{version}/account/me/email-preferences", "GET")
+type GetMyEmailPreferences struct {
+	RequestBase
+}
+
+func (GetMyEmailPreferences) CreateResponse() (r MyEmailPreferencesResponse) { return }
+func (GetMyEmailPreferences) HttpMethod() string                             { return "GET" }
+
+// @Route("/{version}/account/me/email-preferences", "PUT")
+// @DataContract
+type UpdateMyEmailPreferencesRequest struct {
+	RequestBase
+	/** @description "Getting started tips": the onboarding e-mails. Leave out to keep it as it is. */
+	// @DataMember
+	// @ApiMember(Description="\"Getting started tips\": the onboarding e-mails. Leave out to keep it as it is.")
+	GettingStartedTips *bool `json:"gettingStartedTips,omitempty"`
+	/** @description "News and offers": product news and offers. Leave out to keep it as it is. */
+	// @DataMember
+	// @ApiMember(Description="\"News and offers\": product news and offers. Leave out to keep it as it is.")
+	NewsAndOffers *bool `json:"newsAndOffers,omitempty"`
+}
+
+func (UpdateMyEmailPreferencesRequest) CreateResponse() (r MyEmailPreferencesResponse) { return }
+func (UpdateMyEmailPreferencesRequest) HttpMethod() string                             { return "PUT" }
 
 // @Route("/{version}/account/me", "GET")
 type GetMyAccountUserProfile struct {
@@ -15176,8 +15773,8 @@ func (GetAuthorizationSettings) HttpMethod() string                             
 // @Api(Description="Lists the tokens of a membership e-mail template and how each one gets its value.")
 type GetMembershipEmailBindings struct {
 	CodeMashRequestBase
-	/** @description Welcome, Verification, PasswordReset, Invitation, Deactivation or LoginAlert. */
-	// @ApiMember(Description="Welcome, Verification, PasswordReset, Invitation, Deactivation or LoginAlert.", IsRequired=true)
+	/** @description Welcome, Verification, PasswordReset, Invitation, Deactivation, LoginAlert or PasswordChanged. */
+	// @ApiMember(Description="Welcome, Verification, PasswordReset, Invitation, Deactivation, LoginAlert or PasswordChanged.", IsRequired=true)
 	Setting string `json:"setting"`
 	/** @description The template to check (tmpl_…). Omit = the template chosen now, else the built-in one. */
 	// @ApiMember(Description="The template to check (tmpl_…). Omit = the template chosen now, else the built-in one.")
@@ -15241,14 +15838,26 @@ type UpdateAuthorizationSettings struct {
 	/** @description Setting = 'PasswordResetCallback': your own "choose a new password" page (https://…, http only for localhost); the link is it + #token=…. Empty = the portal page. */
 	// @ApiMember(Description="Setting = 'PasswordResetCallback': your own \"choose a new password\" page (https://…, http only for localhost); the link is it + #token=…. Empty = the portal page.")
 	ResetPasswordCallback *string `json:"resetPasswordCallback,omitempty"`
+	/** @description Setting = 'RequireEmailVerification': true = a password sign-in is refused (CM-ERRORS-MEMBERSHIP-USERS-052) until the user opened the verification link. Needs verification e-mails on ('AllowUserVerification'). Default false. */
+	// @ApiMember(Description="Setting = 'RequireEmailVerification': true = a password sign-in is refused (CM-ERRORS-MEMBERSHIP-USERS-052) until the user opened the verification link. Needs verification e-mails on ('AllowUserVerification'). Default false.")
+	RequireEmailVerification *bool `json:"requireEmailVerification,omitempty"`
+	/** @description Setting = 'UserVerificationCallback': your app's "confirm your e-mail" page (https://…, http only for localhost); the link is it + #token=…, and the page confirms the token. Empty = the admin portal page. */
+	// @ApiMember(Description="Setting = 'UserVerificationCallback': your app's \"confirm your e-mail\" page (https://…, http only for localhost); the link is it + #token=…, and the page confirms the token. Empty = the admin portal page.")
+	VerificationCallback *string `json:"verificationCallback,omitempty"`
 	/** @description Setting = 'RegistrationTemplate': the welcome e-mail template id (tmpl_…) of this environment; empty = no welcome e-mail in this environment (a sign-up trigger may send it instead). */
 	// @ApiMember(Description="Setting = 'RegistrationTemplate': the welcome e-mail template id (tmpl_…) of this environment; empty = no welcome e-mail in this environment (a sign-up trigger may send it instead).")
 	WelcomeEmailTemplate *string `json:"welcomeEmailTemplate,omitempty"`
-	/** @description With a template setting (RegistrationTemplate, PasswordResetTemplate, UserInvitationTemplate, UserVerificationTemplate, UserDeactivationTemplate) or Setting = 'EmailBindings': the values of the template's tokens Norbix does not fill (GET membership/settings/email-bindings lists them). Omit = keep the stored ones; the save is refused while a token has no value. */
-	// @ApiMember(Description="With a template setting (RegistrationTemplate, PasswordResetTemplate, UserInvitationTemplate, UserVerificationTemplate, UserDeactivationTemplate) or Setting = 'EmailBindings': the values of the template's tokens Norbix does not fill (GET membership/settings/email-bindings lists them). Omit = keep the stored ones; the save is refused while a token has no value.")
+	/** @description Setting = 'AllowPasswordChangedEmail': true = a password change or a finished reset sends the "Your password was changed" security e-mail (the default), false = it sends nothing. */
+	// @ApiMember(Description="Setting = 'AllowPasswordChangedEmail': true = a password change or a finished reset sends the \"Your password was changed\" security e-mail (the default), false = it sends nothing.")
+	AllowPasswordChangedEmail *bool `json:"allowPasswordChangedEmail,omitempty"`
+	/** @description Setting = 'PasswordChangedTemplate': the "Password changed" e-mail template id (tmpl_…) of this environment; empty = the built-in "Password changed" template. */
+	// @ApiMember(Description="Setting = 'PasswordChangedTemplate': the \"Password changed\" e-mail template id (tmpl_…) of this environment; empty = the built-in \"Password changed\" template.")
+	PasswordChangedEmailTemplate *string `json:"passwordChangedEmailTemplate,omitempty"`
+	/** @description With a template setting (RegistrationTemplate, PasswordResetTemplate, UserInvitationTemplate, UserVerificationTemplate, UserDeactivationTemplate, PasswordChangedTemplate) or Setting = 'EmailBindings': the values of the template's tokens Norbix does not fill (GET membership/settings/email-bindings lists them). Omit = keep the stored ones; the save is refused while a token has no value. */
+	// @ApiMember(Description="With a template setting (RegistrationTemplate, PasswordResetTemplate, UserInvitationTemplate, UserVerificationTemplate, UserDeactivationTemplate, PasswordChangedTemplate) or Setting = 'EmailBindings': the values of the template's tokens Norbix does not fill (GET membership/settings/email-bindings lists them). Omit = keep the stored ones; the save is refused while a token has no value.")
 	Bindings []MembershipTokenBindingDto `json:"bindings,omitempty"`
-	/** @description Setting = 'EmailBindings': which e-mail the bindings are for (Welcome, Verification, PasswordReset, Invitation, Deactivation, LoginAlert). */
-	// @ApiMember(Description="Setting = 'EmailBindings': which e-mail the bindings are for (Welcome, Verification, PasswordReset, Invitation, Deactivation, LoginAlert).")
+	/** @description Setting = 'EmailBindings': which e-mail the bindings are for (Welcome, Verification, PasswordReset, Invitation, Deactivation, LoginAlert, PasswordChanged). */
+	// @ApiMember(Description="Setting = 'EmailBindings': which e-mail the bindings are for (Welcome, Verification, PasswordReset, Invitation, Deactivation, LoginAlert, PasswordChanged).")
 	BindingsEvent  *string `json:"bindingsEvent,omitempty"`
 	MinLength      int     `json:"minLength,omitempty"`
 	MaxLength      *int    `json:"maxLength,omitempty"`
@@ -15308,6 +15917,19 @@ type UpdatePasswordComplexity struct {
 
 func (UpdatePasswordComplexity) CreateResponse() (r UpdatePasswordComplexityResponse) { return }
 func (UpdatePasswordComplexity) HttpMethod() string                                   { return "PUT" }
+
+/** @description Replaces the app return addresses a social sign-in may come back to. */
+// @Route("/{version}/membership/authentication/app-return-urls", "PUT")
+// @Api(Description="Replaces the app return addresses a social sign-in may come back to.")
+type UpdateAppReturnUrls struct {
+	CodeMashRequestBase
+	/** @description The complete new list, e.g. ["myapp://auth/callback"]. Exact match; whatever is not in the list stops being allowed. */
+	// @ApiMember(Description="The complete new list, e.g. [\"myapp://auth/callback\"]. Exact match; whatever is not in the list stops being allowed.")
+	Urls []string `json:"urls"`
+}
+
+func (UpdateAppReturnUrls) CreateResponse() (r EmptyResponse) { return }
+func (UpdateAppReturnUrls) HttpMethod() string                { return "PUT" }
 
 /** @description Gets the project's configured membership authentication sign-in flows. */
 // @Route("/{version}/membership/authentication", "GET")
@@ -16215,8 +16837,8 @@ type InsertManyRecords struct {
 	// @ApiMember(Description="The collection (schema) name to insert into.", IsRequired=true)
 	CollectionName        string  `json:"collectionName"`
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
-	/** @description The records to insert as a MongoDB extended-JSON array of documents. */
-	// @ApiMember(Description="The records to insert as a MongoDB extended-JSON array of documents.", IsRequired=true)
+	/** @description The records to insert as a MongoDB extended-JSON array of documents. A sent _id that belongs to a soft-deleted record of the collection is refused with CM-ERRORS-DATABASE-071 (409): use a new id or leave _id out. */
+	// @ApiMember(Description="The records to insert as a MongoDB extended-JSON array of documents. A sent _id that belongs to a soft-deleted record of the collection is refused with CM-ERRORS-DATABASE-071 (409): use a new id or leave _id out.", IsRequired=true)
 	Documents string `json:"documents"`
 }
 
@@ -16232,8 +16854,8 @@ type InsertRecord struct {
 	// @ApiMember(Description="The collection (schema) name to insert into.", IsRequired=true)
 	CollectionName        string  `json:"collectionName"`
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
-	/** @description The record to insert, as a MongoDB extended-JSON document string. */
-	// @ApiMember(Description="The record to insert, as a MongoDB extended-JSON document string.", IsRequired=true)
+	/** @description The record to insert, as a MongoDB extended-JSON document string. A sent _id that belongs to a soft-deleted record of the collection is refused with CM-ERRORS-DATABASE-071 (409): use a new id or leave _id out. */
+	// @ApiMember(Description="The record to insert, as a MongoDB extended-JSON document string. A sent _id that belongs to a soft-deleted record of the collection is refused with CM-ERRORS-DATABASE-071 (409): use a new id or leave _id out.", IsRequired=true)
 	Document string `json:"document"`
 }
 
@@ -16321,6 +16943,9 @@ type UpdateOneRecord struct {
 	/** @description Optional MongoDB arrayFilters — a JSON array of filter documents, one per $[name] identifier used in the Update paths, e.g. [{"line.sku":"A-1"}] for {"lines.$[line].qty":3}. */
 	// @ApiMember(Description="Optional MongoDB arrayFilters — a JSON array of filter documents, one per $[name] identifier used in the Update paths, e.g. [{\"line.sku\":\"A-1\"}] for {\"lines.$[line].qty\":3}.")
 	ArrayFilters *string `json:"arrayFilters,omitempty"`
+	/** @description Optional condition — a MongoDB extended-JSON filter the record must also match to be changed, e.g. {"revision":4}. When the record exists but does not match, nothing is written and the call fails with CM-ERRORS-DATABASE-070 (409). */
+	// @ApiMember(Description="Optional condition — a MongoDB extended-JSON filter the record must also match to be changed, e.g. {\"revision\":4}. When the record exists but does not match, nothing is written and the call fails with CM-ERRORS-DATABASE-070 (409).")
+	Condition *string `json:"condition,omitempty"`
 }
 
 func (UpdateOneRecord) CreateResponse() (r EmptyResponse) { return }
@@ -16686,6 +17311,17 @@ type GetFilesIntegrations struct {
 func (GetFilesIntegrations) CreateResponse() (r GetFilesIntegrationsResponse) { return }
 func (GetFilesIntegrations) HttpMethod() string                               { return "GET" }
 
+// @Route("/{version}/integrations/{IntegrationId}/secrets", "GET")
+type GetIntegrationSecrets struct {
+	CodeMashRequestBase
+	/** @description The integration id (any module). */
+	// @ApiMember(Description="The integration id (any module).", IsRequired=true)
+	IntegrationId string `json:"integrationId"`
+}
+
+func (GetIntegrationSecrets) CreateResponse() (r GetIntegrationSecretsResponse) { return }
+func (GetIntegrationSecrets) HttpMethod() string                                { return "GET" }
+
 // @Route("/{version}/integrations/keyless/setup", "GET")
 type GetKeylessIntegrationSetup struct {
 	CodeMashRequestBase
@@ -16702,6 +17338,20 @@ type GetKeylessIntegrationSetup struct {
 
 func (GetKeylessIntegrationSetup) CreateResponse() (r GetKeylessIntegrationSetupResponse) { return }
 func (GetKeylessIntegrationSetup) HttpMethod() string                                     { return "GET" }
+
+// @Route("/{version}/integrations/{IntegrationId}/secrets/remove", "POST")
+type RemoveIntegrationSecretsRequest struct {
+	CodeMashRequestBase
+	/** @description The integration id (any module). */
+	// @ApiMember(Description="The integration id (any module).", IsRequired=true)
+	IntegrationId string `json:"integrationId"`
+	/** @description Secret keys to remove, as GET /integrations/{integrationId}/secrets lists them (only optional ones). */
+	// @ApiMember(Description="Secret keys to remove, as GET /integrations/{integrationId}/secrets lists them (only optional ones).", IsRequired=true)
+	Keys []string `json:"keys"`
+}
+
+func (RemoveIntegrationSecretsRequest) CreateResponse() (r IdResponse) { return }
+func (RemoveIntegrationSecretsRequest) HttpMethod() string             { return "POST" }
 
 // @Route("/{version}/files/integrations", "POST")
 // @DataContract
@@ -17665,6 +18315,23 @@ type SaveCodeWorkflowCanvas struct {
 func (SaveCodeWorkflowCanvas) CreateResponse() (r WorkflowResponse) { return }
 func (SaveCodeWorkflowCanvas) HttpMethod() string                   { return "PUT" }
 
+// @Route("/{version}/code/workflows/{Id}/start-event", "PUT")
+// @DataContract
+type SetCodeWorkflowStartEvent struct {
+	CodeMashRequestBase
+	/** @description wf_… */
+	// @DataMember
+	// @ApiMember(Description="wf_…", IsRequired=true)
+	Id string `json:"id"`
+	/** @description { source, event, schema? (database), condition? } */
+	// @DataMember
+	// @ApiMember(Description="{ source, event, schema? (database), condition? }", IsRequired=true)
+	Start WorkflowStartEventDto `json:"start"`
+}
+
+func (SetCodeWorkflowStartEvent) CreateResponse() (r WorkflowResponse) { return }
+func (SetCodeWorkflowStartEvent) HttpMethod() string                   { return "PUT" }
+
 // @Route("/{version}/code/workflows/{Id}/publish", "POST")
 // @DataContract
 type PublishCodeWorkflow struct {
@@ -17758,6 +18425,10 @@ type GetCodeWorkflows struct {
 	// @DataMember
 	// @ApiMember(Description="Only enabled (true) or only disabled (false) workflows.")
 	IsEnabled *bool `json:"isEnabled,omitempty"`
+	/** @description Only workflows whose name contains this text (any case). Empty = every workflow. */
+	// @DataMember
+	// @ApiMember(Description="Only workflows whose name contains this text (any case). Empty = every workflow.")
+	Search *string `json:"search,omitempty"`
 }
 
 func (GetCodeWorkflows) CreateResponse() (r WorkflowsResponse) { return }
@@ -18251,9 +18922,9 @@ type ResumeCodeWorkflowRun struct {
 func (ResumeCodeWorkflowRun) CreateResponse() (r WorkflowRunResponse) { return }
 func (ResumeCodeWorkflowRun) HttpMethod() string                      { return "POST" }
 
-/** @description Beta: what a workflow's one-click link will do — no sign-in, nothing changes. POST the same URL to answer. */
+/** @description What a workflow's one-click link will do — no sign-in, nothing changes. POST the same URL to answer. */
 // @Route("/{version}/code/workflows/resume/{Token}", "GET")
-// @Api(Description="Beta: what a workflow's one-click link will do — no sign-in, nothing changes. POST the same URL to answer.")
+// @Api(Description="What a workflow's one-click link will do — no sign-in, nothing changes. POST the same URL to answer.")
 // @DataContract
 type OpenCodeWorkflowResumeLink struct {
 	RequestBase
@@ -18266,9 +18937,9 @@ type OpenCodeWorkflowResumeLink struct {
 func (OpenCodeWorkflowResumeLink) CreateResponse() (r CodeWorkflowResumeLinkResponse) { return }
 func (OpenCodeWorkflowResumeLink) HttpMethod() string                                 { return "GET" }
 
-/** @description Beta: answers a workflow's waiting step with a one-click link — no sign-in; the run goes on as the workflow's execution identity. */
+/** @description Answers a workflow's waiting step with a one-click link — no sign-in; the run goes on as the workflow's execution identity. */
 // @Route("/{version}/code/workflows/resume/{Token}", "POST")
-// @Api(Description="Beta: answers a workflow's waiting step with a one-click link — no sign-in; the run goes on as the workflow's execution identity.")
+// @Api(Description="Answers a workflow's waiting step with a one-click link — no sign-in; the run goes on as the workflow's execution identity.")
 // @DataContract
 type UseCodeWorkflowResumeLink struct {
 	RequestBase
@@ -18297,6 +18968,10 @@ type GetCodeWorkflowRuns struct {
 	From *time.Time `json:"from,omitempty"`
 	// @DataMember
 	To *time.Time `json:"to,omitempty"`
+	/** @description Only runs of this published workflow version (1, 2, …). Empty = every version. */
+	// @DataMember
+	// @ApiMember(DataType="integer", Description="Only runs of this published workflow version (1, 2, …). Empty = every version.")
+	WorkflowVersion *int `json:"workflowVersion,omitempty"`
 }
 
 func (GetCodeWorkflowRuns) CreateResponse() (r WorkflowRunsResponse) { return }
@@ -18396,6 +19071,51 @@ type CancelCodeWorkflowRun struct {
 
 func (CancelCodeWorkflowRun) CreateResponse() (r WorkflowRunResponse) { return }
 func (CancelCodeWorkflowRun) HttpMethod() string                      { return "POST" }
+
+// @Route("/{version}/code/workflows/{Id}/test", "POST")
+// @DataContract
+type TestCodeWorkflow struct {
+	CodeMashRequestBase
+	/** @description wf_… */
+	// @DataMember
+	// @ApiMember(Description="wf_…", IsRequired=true)
+	Id string `json:"id"`
+	/** @description database | membership | manual. */
+	// @DataMember
+	// @ApiMember(Description="database | membership | manual.", IsRequired=true)
+	Source string `json:"source"`
+	/** @description The event name, e.g. database.record.inserted; absent = inserted (database) or updated (membership). */
+	// @DataMember
+	// @ApiMember(Description="The event name, e.g. database.record.inserted; absent = inserted (database) or updated (membership).")
+	Event *string `json:"event,omitempty"`
+	/** @description database: the collection the record is in. */
+	// @DataMember
+	// @ApiMember(Description="database: the collection the record is in.")
+	Collection *string `json:"collection,omitempty"`
+	/** @description database: the record's id. */
+	// @DataMember
+	// @ApiMember(Description="database: the record's id.")
+	RecordId *string `json:"recordId,omitempty"`
+	/** @description membership: the user's id (usr_…). */
+	// @DataMember
+	// @ApiMember(Description="membership: the user's id (usr_…).")
+	UserId *string `json:"userId,omitempty"`
+	/** @description An update only: fields laid over the record or user as its new state (null removes a field). */
+	// @DataMember
+	// @ApiMember(Description="An update only: fields laid over the record or user as its new state (null removes a field).")
+	Edits map[string]interface{} `json:"edits,omitempty"`
+	/** @description The @Model.Request object; for a manual test it is checked against the definition's inputs. */
+	// @DataMember
+	// @ApiMember(Description="The @Model.Request object; for a manual test it is checked against the definition's inputs.")
+	Payload map[string]interface{} `json:"payload,omitempty"`
+	/** @description "draft" or a version number; absent = the draft when there is one, else the latest published. */
+	// @DataMember
+	// @ApiMember(Description="\"draft\" or a version number; absent = the draft when there is one, else the latest published.")
+	RunVersion *string `json:"runVersion,omitempty"`
+}
+
+func (TestCodeWorkflow) CreateResponse() (r InvokeCodeWorkflowResponse) { return }
+func (TestCodeWorkflow) HttpMethod() string                             { return "POST" }
 
 /** @description Disable push service */
 // @Route("/{version}/notifications/push/disable", "PUT")
@@ -18779,6 +19499,9 @@ type GetPushDevices struct {
 	/** @description Optional database integration id; omit to use the project's default. */
 	// @ApiMember(Description="Optional database integration id; omit to use the project's default.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
+	/** @description Optional push integration id: only the devices this integration can send to — its platform (Apple APNs → iOS, Firebase → Android …) and its kind of token. The Fake integration takes every device. */
+	// @ApiMember(Description="Optional push integration id: only the devices this integration can send to — its platform (Apple APNs → iOS, Firebase → Android …) and its kind of token. The Fake integration takes every device.")
+	IntegrationId *string `json:"integrationId,omitempty"`
 }
 
 func (GetPushDevices) CreateResponse() (r GetPushDevicesResponse) { return }
@@ -19060,6 +19783,27 @@ type TestPaymentsIntegration struct {
 
 func (TestPaymentsIntegration) CreateResponse() (r TestPaymentsIntegrationResponse) { return }
 func (TestPaymentsIntegration) HttpMethod() string                                  { return "POST" }
+
+/** @description Opens a 0.01 test payment at the provider of a payments integration and returns the link to pay it. */
+// @Route("/{version}/payments/integrations/test-payment", "POST")
+// @Api(Description="Opens a 0.01 test payment at the provider of a payments integration and returns the link to pay it.")
+// @DataContract
+type StartPaymentsIntegrationTestPaymentRequest struct {
+	CodeMashRequestBase
+	/** @description The id of the payments integration to test with a real payment. */
+	// @DataMember
+	// @ApiMember(Description="The id of the payments integration to test with a real payment.", IsRequired=true)
+	IntegrationId string `json:"integrationId"`
+	/** @description Where the provider sends the payer back after paying: an absolute https URL (http only for localhost). */
+	// @DataMember
+	// @ApiMember(Description="Where the provider sends the payer back after paying: an absolute https URL (http only for localhost).", IsRequired=true)
+	ReturnUrl string `json:"returnUrl"`
+}
+
+func (StartPaymentsIntegrationTestPaymentRequest) CreateResponse() (r StartPaymentsIntegrationTestPaymentResponse) {
+	return
+}
+func (StartPaymentsIntegrationTestPaymentRequest) HttpMethod() string { return "POST" }
 
 /** @description Disable logging service */
 // @Route("/{version}/logs/disable", "PUT")
@@ -19846,6 +20590,15 @@ type GetLlmIntegrations struct {
 func (GetLlmIntegrations) CreateResponse() (r GetLlmIntegrationsResponse) { return }
 func (GetLlmIntegrations) HttpMethod() string                             { return "GET" }
 
+// @Route("/{version}/ai/integrations/llms/model-suggestions", "GET")
+type GetLlmModelSuggestions struct {
+	CodeMashRequestBase
+	Provider *string `json:"provider,omitempty"`
+}
+
+func (GetLlmModelSuggestions) CreateResponse() (r GetLlmModelSuggestionsResponse) { return }
+func (GetLlmModelSuggestions) HttpMethod() string                                 { return "GET" }
+
 // @Route("/{version}/ai/integrations/llms/", "POST")
 // @DataContract
 type SaveLlmIntegration struct {
@@ -20188,24 +20941,21 @@ type ResolveResources struct {
 func (ResolveResources) CreateResponse() (r ResolveResourcesResponse) { return }
 func (ResolveResources) HttpMethod() string                           { return "POST" }
 
-/** @description Sets or removes one user's own end-user AI plan */
-// @Route("/{version}/membership/users/{userId}/ai-plan", "PUT")
-// @Api(Description="Sets or removes one user's own end-user AI plan")
-type SetUserAiPlan struct {
+/** @description Reads which end-user AI plan one user gets and why */
+// @Route("/{version}/membership/users/{userId}/ai-plan", "GET")
+// @Api(Description="Reads which end-user AI plan one user gets and why")
+type GetUserAiPlan struct {
 	CodeMashRequestBase
 	/** @description The human user id (ct_…). */
 	// @ApiMember(Description="The human user id (ct_…).", IsRequired=true)
 	UserId string `json:"userId"`
-	/** @description The plan id (aip_…). Empty removes the user's own plan. */
-	// @ApiMember(Description="The plan id (aip_…). Empty removes the user's own plan.")
-	PlanId *string `json:"planId,omitempty"`
 	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
 	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
-func (SetUserAiPlan) CreateResponse() (r EmptyResponse) { return }
-func (SetUserAiPlan) HttpMethod() string                { return "PUT" }
+func (GetUserAiPlan) CreateResponse() (r GetUserAiPlanResponse) { return }
+func (GetUserAiPlan) HttpMethod() string                        { return "GET" }
 
 /** @description Clear a contact's hard bounce */
 // @Route("/{version}/membership/users/{contactId}/marketing-state/{channel}/clear-bounce", "POST")
@@ -20508,6 +21258,23 @@ type MakeFolderPublicRequest struct {
 func (MakeFolderPublicRequest) CreateResponse() (r IdResponse) { return }
 func (MakeFolderPublicRequest) HttpMethod() string             { return "POST" }
 
+// @Route("/{version}/files/upload-link/commit", "POST")
+type CommitFileUploadLink struct {
+	CodeMashRequestBase
+	/** @description The files integration id, as given to request_file_upload_link. */
+	// @ApiMember(Description="The files integration id, as given to request_file_upload_link.", IsRequired=true)
+	FilesIntegrationId string `json:"filesIntegrationId"`
+	/** @description The same Path as given to request_file_upload_link. */
+	// @ApiMember(Description="The same Path as given to request_file_upload_link.", IsRequired=true)
+	Path string `json:"path"`
+	/** @description Optional. The name people see; the last part of Path when absent. */
+	// @ApiMember(Description="Optional. The name people see; the last part of Path when absent.")
+	FileName *string `json:"fileName,omitempty"`
+}
+
+func (CommitFileUploadLink) CreateResponse() (r EmptyResponse) { return }
+func (CommitFileUploadLink) HttpMethod() string                { return "POST" }
+
 // @Route("/{version}/files/item", "GET")
 type GetFile struct {
 	CodeMashRequestBase
@@ -20535,6 +21302,46 @@ type GetFolderFiles struct {
 
 func (GetFolderFiles) CreateResponse() (r GetFolderFilesResponse) { return }
 func (GetFolderFiles) HttpMethod() string                         { return "GET" }
+
+// @Route("/{version}/files/import", "POST")
+type ImportFileFromLink struct {
+	CodeMashRequestBase
+	/** @description The files integration id to store into, from get_files_integrations. */
+	// @ApiMember(Description="The files integration id to store into, from get_files_integrations.", IsRequired=true)
+	FilesIntegrationId string `json:"filesIntegrationId"`
+	/** @description The public https link of the file. Signed links are fine; their query is never shown or logged. */
+	// @ApiMember(Description="The public https link of the file. Signed links are fine; their query is never shown or logged.", IsRequired=true)
+	Url string `json:"url"`
+	/** @description Where the file goes, folders included, e.g. marketing/launch/scene-1.mp4. */
+	// @ApiMember(Description="Where the file goes, folders included, e.g. marketing/launch/scene-1.mp4.", IsRequired=true)
+	Path string `json:"path"`
+	/** @description Optional. The name people see; the last part of Path when absent. */
+	// @ApiMember(Description="Optional. The name people see; the last part of Path when absent.")
+	FileName *string `json:"fileName,omitempty"`
+}
+
+func (ImportFileFromLink) CreateResponse() (r ImportFileFromLinkResponse) { return }
+func (ImportFileFromLink) HttpMethod() string                             { return "POST" }
+
+// @Route("/{version}/files/upload-link", "POST")
+type RequestFileUploadLink struct {
+	CodeMashRequestBase
+	/** @description The files integration id to store into, from get_files_integrations. */
+	// @ApiMember(Description="The files integration id to store into, from get_files_integrations.", IsRequired=true)
+	FilesIntegrationId string `json:"filesIntegrationId"`
+	/** @description Where the file goes, folders included, e.g. marketing/launch/cover.png. */
+	// @ApiMember(Description="Where the file goes, folders included, e.g. marketing/launch/cover.png.", IsRequired=true)
+	Path string `json:"path"`
+	/** @description The file's media type, e.g. image/png or video/mp4. Send the same value as the PUT's Content-Type header. */
+	// @ApiMember(Description="The file's media type, e.g. image/png or video/mp4. Send the same value as the PUT's Content-Type header.", IsRequired=true)
+	FileContentType string `json:"fileContentType"`
+	/** @description Optional. How long the link works, in seconds (default 15 minutes). */
+	// @ApiMember(Description="Optional. How long the link works, in seconds (default 15 minutes).")
+	ExpirationSeconds *int `json:"expirationSeconds,omitempty"`
+}
+
+func (RequestFileUploadLink) CreateResponse() (r RequestFileUploadLinkResponse) { return }
+func (RequestFileUploadLink) HttpMethod() string                                { return "POST" }
 
 /** @description Database */
 // @Route("/{version}/database/imports", "POST")
@@ -21630,6 +22437,75 @@ type OpenSupportCaseRequest struct {
 
 func (OpenSupportCaseRequest) CreateResponse() (r IdResponse) { return }
 func (OpenSupportCaseRequest) HttpMethod() string             { return "POST" }
+
+/** @description Report a problem in Norbix itself to Norbix support. */
+// @Route("/{version}/support/issues", "POST")
+// @Api(Description="Report a problem in Norbix itself to Norbix support.")
+// @DataContract
+type ReportNorbixIssueRequest struct {
+	RequestBase
+	// @DataMember
+	Subject string `json:"subject"`
+	// @DataMember
+	Message string `json:"message"`
+	// @DataMember
+	Kind *string `json:"kind,omitempty"`
+	// @DataMember
+	Severity *string `json:"severity,omitempty"`
+	// @DataMember
+	ProjectId *string `json:"projectId,omitempty"`
+	// @DataMember
+	Source *string `json:"source,omitempty"`
+	// @DataMember
+	Automatic *bool `json:"automatic,omitempty"`
+	// @DataMember
+	ReportedBy *string `json:"reportedBy,omitempty"`
+	// @DataMember
+	Evidence map[string]string `json:"evidence,omitempty"`
+}
+
+func (ReportNorbixIssueRequest) CreateResponse() (r ReportNorbixIssueResponse) { return }
+func (ReportNorbixIssueRequest) HttpMethod() string                            { return "POST" }
+
+// @Route("/{version}/support/cases/{CaseId}/attachments", "POST")
+type AddSupportCaseAttachmentRequest struct {
+	RequestBase
+	CaseId string `json:"caseId"`
+}
+
+func (AddSupportCaseAttachmentRequest) CreateResponse() (r IdResponse) { return }
+func (AddSupportCaseAttachmentRequest) HttpMethod() string             { return "POST" }
+
+// @Route("/{version}/support/cases/{CaseId}/attachments", "GET")
+type GetSupportCaseAttachmentsRequest struct {
+	RequestBase
+	CaseId string `json:"caseId"`
+}
+
+func (GetSupportCaseAttachmentsRequest) CreateResponse() (r GetSupportCaseAttachmentsResponse) {
+	return
+}
+func (GetSupportCaseAttachmentsRequest) HttpMethod() string { return "GET" }
+
+// @Route("/{version}/support/cases/{CaseId}/attachments/{AttachmentId}/download", "GET")
+type DownloadSupportCaseAttachmentRequest struct {
+	RequestBase
+	CaseId       string `json:"caseId"`
+	AttachmentId string `json:"attachmentId"`
+}
+
+func (DownloadSupportCaseAttachmentRequest) CreateResponse() (r []byte) { return }
+func (DownloadSupportCaseAttachmentRequest) HttpMethod() string         { return "GET" }
+
+// @Route("/{version}/support/cases/{CaseId}/attachments/{AttachmentId}", "DELETE")
+type DeleteSupportCaseAttachmentRequest struct {
+	RequestBase
+	CaseId       string `json:"caseId"`
+	AttachmentId string `json:"attachmentId"`
+}
+
+func (DeleteSupportCaseAttachmentRequest) CreateResponse() (r IdResponse) { return }
+func (DeleteSupportCaseAttachmentRequest) HttpMethod() string             { return "DELETE" }
 
 // @Route("/{version}/diagnostics/packs", "GET")
 type GetDiagnosticPacks struct {

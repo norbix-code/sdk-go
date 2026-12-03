@@ -185,7 +185,10 @@ err := client.Hub.Notifications.RegisterDevice(ctx, req, nil)
 `GetPushDevices` returns the devices registered in the project, each with the
 user it belongs to. Narrow it with `userId`, `deviceKey` (the provider token)
 or `platform` (`ios`, `android`, `chrome`, `safari`, `expo`); a word outside
-that list is refused rather than answered with an empty page.
+that list is refused rather than answered with an empty page. `integrationId`
+keeps only the devices that push integration can deliver to. Sending to a
+device that does not fit the integration is refused with `CM-ERRORS-PUSH-020`
+(HTTP 400).
 
 ```go
 var devices map[string]any

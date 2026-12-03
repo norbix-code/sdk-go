@@ -284,6 +284,8 @@ or a bearer token — no `AccountID`. Tests: `norbix/hub/account_me_test.go`.
 |---|---|---|---|
 | `GetMyAccountUserProfile(ctx, req, out)` | `GET` | `/account/me` | project |
 | `UpdateMyAccountUserPhone(ctx, req, out)` | `PUT` | `/account/me/phone` | project |
+| `GetMyEmailPreferences(ctx, req, out)` | `GET` | `/account/me/email-preferences` | project |
+| `UpdateMyEmailPreferences(ctx, req, out)` | `PUT` | `/account/me/email-preferences` | project |
 | `GetAccountCollaborators(ctx, req, out)` | `GET` | `/account/collaborators` | project |
 | `GetTeamMember(ctx, memberId, req, out)` | `GET` | `/account/team/member/{MemberId}` | project |
 
@@ -311,6 +313,21 @@ err := client.Hub.Account.GetAccountCollaborators(ctx, map[string]any{
     "projectId": "proj_123",
     "pageSize":  50,
 }, &team)
+```
+
+`GetMyEmailPreferences` reads which optional Norbix e-mails the signed-in
+account user gets (`dtos.AccountEmailPreferencesDto`: `GettingStartedTips`,
+`NewsAndOffers`, and `AlwaysSent`, the kinds that cannot be turned off).
+`UpdateMyEmailPreferences` takes `gettingStartedTips` and / or
+`newsAndOffers`; a field left out keeps its value. Both answer with
+`dtos.MyEmailPreferencesResponse`:
+
+```go
+var prefs dtos.MyEmailPreferencesResponse
+err := client.Hub.Account.UpdateMyEmailPreferences(ctx, map[string]any{
+    "newsAndOffers": false,
+}, &prefs)
+fmt.Println(prefs.Item.GettingStartedTips, prefs.Item.NewsAndOffers)
 ```
 
 `GetTeamMember` reads one member: profile and phone, the roles with their
@@ -342,6 +359,7 @@ projects. Tests: `norbix/hub/account_bundles_flex_test.go`.
 | `GetStripeBillingPortalUrl(ctx, req, out)` | `POST` | `/account/stripe/get-portal-url` | project |
 | `SetExtraRegions(ctx, req, out)` | `POST` | `/account/stripe/extra-regions` | project |
 | `GetAccountUsageBilling(ctx, req, out)` | `GET` | `/account/usage-billing` | project |
+| `GetAccountCurrentMonthCosts(ctx, req, out)` | `GET` | `/account/costs/current-month` | project |
 | `GetFlexClusters(ctx, req, out)` | `GET` | `/account/flex-clusters` | project |
 | `UpgradeFlexCluster(ctx, flexClusterId, req, out)` | `POST` | `/account/flex-clusters/{flexClusterId}/upgrade` | project |
 
@@ -361,6 +379,10 @@ projects. Tests: `norbix/hub/account_bundles_flex_test.go`.
 - `GetAccountUsageBilling` returns the usage-based billing
   (`dtos.UsageBillingDto`): the Norbix-managed Atlas charges per period and
   cluster, and the workflow run counts.
+- `GetAccountCurrentMonthCosts` returns what the account pays this month
+  (`dtos.CurrentMonthCostsDto`): `Plan` (bundle, billing period, projects,
+  regions), `ExtraUsage` (total and lines in cents), `Clusters` with their
+  `Databases`, `AddOns` and `OtherRegions`.
 - Every billing route of this table is also in
   `norbix/hub/account_settings_routes_test.go` (host, verb, path, query, body).
 - `GetAccountStatus` now also returns `Bundle`, `BillingPeriod`, `IsTrial`,
