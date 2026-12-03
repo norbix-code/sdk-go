@@ -403,7 +403,7 @@ m := client.API.Membership
 
 // GET /login/google — send the browser to the start URL, keep the verifier in the session.
 http.HandleFunc("/login/google", func(w http.ResponseWriter, r *http.Request) {
-	start, err := m.BeginSocialSignIn("google", "", "https://app.example.com/oauth/callback")
+	start, err := m.BeginSocialSignIn("google", "https://app.example.com/oauth/callback")
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -431,9 +431,9 @@ http.HandleFunc("/oauth/callback", func(w http.ResponseWriter, r *http.Request) 
 })
 ```
 
-- `BeginSocialSignIn(provider, mode, returnURL)` → `api.SocialSignInStart{URL, CodeVerifier}`.
-  The URL carries the project id, a non-PROD env, `mode`, `returnUrl` and the
-  PKCE `codeChallenge`. No call.
+- `BeginSocialSignIn(provider, returnURL)` → `api.SocialSignInStart{URL, CodeVerifier}`.
+  The URL carries the project id, a non-PROD env, `returnUrl` and the PKCE
+  `codeChallenge`. No call. There are no OAuth modes any more.
 - `CompleteSocialSignIn(ctx, returnURLOrQuery, codeVerifier, provider)` reads
   `code`, `provider`, `intent`, `error` from the return URL (or only its
   query) and gives an `api.SocialSignInResult` with exactly one of: `Token`
@@ -441,15 +441,20 @@ http.HandleFunc("/oauth/callback", func(w http.ResponseWriter, r *http.Request) 
   `intent=link` return; no call made — finish it with `LinkIdentity`, below).
   No code and no error is `Error == "no_code"`. A refused exchange is an error
   (`*errors.Error`, codes below). `provider` is used only when the return names none.
-- `returnURL` must be absolute `https` (`http` only on `localhost`) and its
-  origin must be in the project's allowed origins (CORS) or be the project's
-  hosted Admin Portal. `""` uses the OAuth mode's **Callback URL** (set per
-  integration in Cloud). A refused `returnUrl` sends the browser to the mode's
-  failure page with `error=return_url_not_allowed`.
+- `returnURL` must be absolute `https` (`http` only on `localhost`) with its
+  origin in the project's allowed origins (CORS), or exactly one of the
+  project's **app return addresses** (Membership → App return addresses, e.g.
+  `myapp://auth/callback`; set them with
+  `client.Hub.Membership.UpdateAppReturnUrls(ctx, map[string]any{"urls": []string{…}}, nil)`,
+  a full replace; read them in `GetAuthenticationSettings` → `result.appReturnUrls`).
+  `""` comes back to the environment's Admin Portal `/oauth/callback`. A
+  refused `returnUrl` sends the browser to the portal's `/oauth/callback` with
+  `error=return_url_not_allowed` (JSON `CM-ERRORS-MEMBERSHIP-052` when there
+  is no portal).
 - Keep the verifier on the server (the session). The start is also tied to the
   browser by a short `HttpOnly` cookie, so the return must come back in the
   same browser.
-- The building blocks are still public: `SocialSignInURL(provider, mode, returnURL)`,
+- The building blocks are still public: `SocialSignInURL(provider, returnURL)`,
   `SocialSignInURLWithOptions` (with `CodeChallenge`), `api.NewPKCE()` (S256)
   and `ExchangeSocialSignInCode(ctx, provider, {"code", "codeVerifier"}, &dtos.SocialSignInTokenResponse{})`.
   `api.ParseSocialSignInReturn(url)` only reads a return URL.
@@ -462,9 +467,11 @@ http.HandleFunc("/oauth/callback", func(w http.ResponseWriter, r *http.Request) 
 
 #### The redirect URI to register at the provider
 
-Register the gateway's callback, not your return page, in the provider's
+Register the callback Norbix shows, not your return page, in the provider's
 console (Google: "Authorized redirect URIs"; Apple: the Services ID "Return
-URLs", plus the project host under "Domains and Subdomains"):
+URLs", plus that host under "Domains and Subdomains"). When the environment
+has an Admin Portal address, it is the portal's
+`https://<portal>/auth/social/<provider>/callback`; otherwise the project host:
 
 ```
 https://pr-<32 hex>.api.norbix.ai/v3/membership/auth/social/<provider>/callback/<projectId>/<ENV>
@@ -487,9 +494,9 @@ came back in another browser, or the cookie was lost),
 `integration_not_configured`, `provider_error`, `account_not_ready`,
 `no_users_database`, `sign_in_refused`, `no_code`.
 
-At the start (JSON, the browser shows it): `CM-ERRORS-MEMBERSHIP-050` (the
-mode does not exist), `-052` (`returnUrl` refused and the mode has no failure
-page), `-059` (the challenge is not a 43-character S256).
+At the start (JSON, the browser shows it): `-052` (`returnUrl` refused, or
+none sent, and the environment has no Admin Portal), `-059` (the challenge is
+not a 43-character S256).
 
 From the exchange: `CM-ERRORS-MEMBERSHIP-051` (code used, expired or
 unknown), `-058` (PKCE: `context.Reason` `verifier_missing`, `verifier_wrong`
@@ -512,12 +519,44 @@ err = m.LinkIdentity(ctx, "usr_…", map[string]any{"code": back.LinkCode, "code
 `LinkIdentity` takes `{"code": …}` (the link code); the old `provider` /
 `providerToken` body is gone.
 
-#### Native apps
+#### Native apps: sign in with a provider ID token
 
-This SDK is for servers. An iOS, Android, React Native or Flutter app signs in
-with its own Norbix mobile SDK, in the system browser auth session, with an
-OAuth mode whose Callback URL is the app's own URL (`mode=ios`) — not with
-`returnUrl`, which must be https.
+A phone app signs in with the provider's own SDK (Sign in with Apple, Google
+Sign-In / Credential Manager, Facebook, Microsoft, Okta) and gets an ID token.
+When the app sends that token to **your server**, the server calls
+`SignInWithIdToken`. Norbix checks the token's signature, issuer, audience
+(your app), expiry and nonce, uses it once, and answers the same token as the
+code exchange:
+
+```go
+// On the server, before the phone asks the provider (or on the phone itself):
+nonce, err := api.NewNonce() // nonce.Raw → back to Norbix; nonce.Hashed → Apple's request.nonce
+// … the phone signs in and posts idToken (+ Apple's first-time name) to your server …
+token, err := client.API.Membership.SignInWithIdToken(ctx, "apple", api.IDTokenSignIn{
+	IDToken:    idToken,
+	RawNonce:   nonce.Raw,
+	GivenName:  givenName,  // Apple only, first sign-in only
+	FamilyName: familyName,
+})
+// token.BearerToken, token.UserId, token.DisplayName, token.ExpiresAt
+```
+
+- Providers: `google`, `apple`, `microsoft`, `okta`, `facebook`. GitHub and X
+  have no ID token: use the browser way (`BeginSocialSignIn` with an app
+  return address).
+- `RawNonce` is required when the token carries a nonce. Pass
+  `api.HashNonce(raw)` (lower-case SHA-256 hex) to Apple and the raw value to
+  Google. A token with a nonce works once.
+- Facebook on Android: send `AccessToken` instead of `IDToken`.
+- Google: the token's audience may be the web client id or one of the
+  integration's `nativeClientIds` (the iOS / Android OAuth client ids, saved
+  on the Google integration).
+- The call sends no credentials. The generated
+  `SignInWithSocialIdToken(ctx, provider, map[string]any{…}, &out)` is the
+  same route without the typed input.
+- Errors (`*errors.Error`): `CM-ERRORS-MEMBERSHIP-063` (token refused,
+  `meta.Reason`), `-049` (provider not offered), `-054` (refused:
+  `email_in_use`, `invite_only`, …).
 
 ### Database: nested fields, expanded references, files by id
 
