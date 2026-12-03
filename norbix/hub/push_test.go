@@ -535,3 +535,29 @@ func TestRetryFailedPushNotificationsSendsTheSelection(t *testing.T) {
 	})
 	assertFields(t, got, retryFailedBody)
 }
+
+// GetPushDevices sends its filters as query fields; "integrationId" keeps only
+// the devices that push integration can deliver to.
+func TestGetPushDevicesSendsTheIntegrationFilterInTheQuery(t *testing.T) {
+	var method, path string
+	var query map[string][]string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		method, path, query = r.Method, r.URL.Path, r.URL.Query()
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+
+	err := newPushTestModule(srv.URL).GetPushDevices(context.Background(),
+		map[string]any{"integrationId": testIntegrationID, "userId": "user_1"}, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if method != http.MethodGet || path != "/v2/notifications/push/devices" {
+		t.Errorf("route: got %s %s want GET /v2/notifications/push/devices", method, path)
+	}
+	for k, v := range map[string]string{"integrationId": testIntegrationID, "userId": "user_1"} {
+		if vals := query[k]; len(vals) != 1 || vals[0] != v {
+			t.Errorf("query %s: got %v want %q", k, vals, v)
+		}
+	}
+}

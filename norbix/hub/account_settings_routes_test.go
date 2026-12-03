@@ -262,6 +262,10 @@ func accountSettingsCases() []accountSettingsCase {
 			func(ctx context.Context, m *AccountModule, req map[string]any) error {
 				return m.GetAccountUsageBilling(ctx, req, nil)
 			}, nil},
+		{"GetAccountCurrentMonthCosts", http.MethodGet, "/v2/account/costs/current-month", nil, nil,
+			func(ctx context.Context, m *AccountModule, req map[string]any) error {
+				return m.GetAccountCurrentMonthCosts(ctx, req, nil)
+			}, nil},
 		{"CheckBundleDiscount", http.MethodPost, "/v2/account/stripe/discount/check", nil,
 			map[string]any{"code": "LAUNCH20", "bundle": "Growth", "billingPeriod": "Annual"},
 			func(ctx context.Context, m *AccountModule, req map[string]any) error {
@@ -418,11 +422,11 @@ func TestEnvironmentsModuleRoutes(t *testing.T) {
 	}
 }
 
-// 51 AccountModule routes (54 Hub routes of the section minus the three
+// 52 AccountModule routes (55 Hub routes of the section minus the three
 // EnvironmentsModule ones); a changed count means a route arrived or left
 // untested.
 func TestAccountSettingsSurfaceSize(t *testing.T) {
-	const want = 51
+	const want = 52
 	if got := len(accountSettingsCases()); got != want {
 		t.Errorf("account settings endpoint count: got %d want %d", got, want)
 	}

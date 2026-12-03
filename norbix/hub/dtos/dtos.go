@@ -2707,17 +2707,26 @@ type SmsToTriggerSubjectDeliverySettingsDto struct {
 	SubjectLanguage string `json:"subjectLanguage,omitempty"`
 }
 
+// IntegrationTestResultItemDto DTO.
+type IntegrationTestResultItemDto struct {
+	Operation string   `json:"operation,omitempty"`
+	Result    string   `json:"result,omitempty"`
+	Errors    []string `json:"errors,omitempty"`
+	Detail    string   `json:"detail,omitempty"`
+}
+
 // IntegrationDto DTO.
 type IntegrationDto struct {
-	ViewId                            string   `json:"viewId,omitempty"`
-	IntegrationName                   string   `json:"integrationName,omitempty"`
-	IsEnabled                         bool     `json:"isEnabled"`
-	Env                               string   `json:"env,omitempty"`
-	LastIntegrationTestAtUtc          string   `json:"lastIntegrationTestAtUtc,omitempty"`
-	LastIntegrationTestSucceeded      *bool    `json:"lastIntegrationTestSucceeded,omitempty"`
-	LastIntegrationTestErrors         []string `json:"lastIntegrationTestErrors,omitempty"`
-	HumanDeliveryConfirmedAtUtc       string   `json:"humanDeliveryConfirmedAtUtc,omitempty"`
-	RequiresHumanDeliveryConfirmation bool     `json:"requiresHumanDeliveryConfirmation"`
+	ViewId                            string                          `json:"viewId,omitempty"`
+	IntegrationName                   string                          `json:"integrationName,omitempty"`
+	IsEnabled                         bool                            `json:"isEnabled"`
+	Env                               string                          `json:"env,omitempty"`
+	LastIntegrationTestAtUtc          string                          `json:"lastIntegrationTestAtUtc,omitempty"`
+	LastIntegrationTestSucceeded      *bool                           `json:"lastIntegrationTestSucceeded,omitempty"`
+	LastIntegrationTestErrors         []string                        `json:"lastIntegrationTestErrors,omitempty"`
+	LastIntegrationTestSteps          []*IntegrationTestResultItemDto `json:"lastIntegrationTestSteps,omitempty"`
+	HumanDeliveryConfirmedAtUtc       string                          `json:"humanDeliveryConfirmedAtUtc,omitempty"`
+	RequiresHumanDeliveryConfirmation bool                            `json:"requiresHumanDeliveryConfirmation"`
 }
 
 // LlmModelOptionDto DTO.
@@ -5253,6 +5262,81 @@ type UsageBillingDto struct {
 	Workflows         map[string]*UsageWorkflowPeriodDto `json:"workflows,omitempty"`
 }
 
+// CostsRegionRefDto DTO.
+type CostsRegionRefDto struct {
+	Code string `json:"code,omitempty"`
+	Name string `json:"name,omitempty"`
+}
+
+// CostsPlanDto DTO.
+type CostsPlanDto struct {
+	Bundle          ManagedServiceBundle      `json:"bundle,omitempty"`
+	BillingPeriod   SubscriptionBillingPeriod `json:"billingPeriod,omitempty"`
+	IsTrial         bool                      `json:"isTrial"`
+	RenewsOn        string                    `json:"renewsOn,omitempty"`
+	EnabledProjects float64                   `json:"enabledProjects,omitempty"`
+	ProjectCap      float64                   `json:"projectCap,omitempty"`
+	IncludedRegions *float64                  `json:"includedRegions,omitempty"`
+	Regions         []*CostsRegionRefDto      `json:"regions,omitempty"`
+}
+
+// CostsChargeDto DTO.
+type CostsChargeDto struct {
+	Name      string  `json:"name,omitempty"`
+	ClusterId string  `json:"clusterId,omitempty"`
+	Cents     float64 `json:"cents,omitempty"`
+}
+
+// CostsExtraUsageDto DTO.
+type CostsExtraUsageDto struct {
+	TotalCents float64           `json:"totalCents,omitempty"`
+	Waived     string            `json:"waived,omitempty"`
+	Lines      []*CostsChargeDto `json:"lines,omitempty"`
+}
+
+// CostsDatabaseDto DTO.
+type CostsDatabaseDto struct {
+	ProjectId       string `json:"projectId,omitempty"`
+	ProjectName     string `json:"projectName,omitempty"`
+	Env             string `json:"env,omitempty"`
+	IntegrationName string `json:"integrationName,omitempty"`
+}
+
+// CostsClusterDto DTO.
+type CostsClusterDto struct {
+	Id             string              `json:"id,omitempty"`
+	DisplayName    string              `json:"displayName,omitempty"`
+	Region         *CostsRegionRefDto  `json:"region,omitempty"`
+	TierCode       string              `json:"tierCode,omitempty"`
+	DatabaseCount  float64             `json:"databaseCount,omitempty"`
+	ThisMonthCents *float64            `json:"thisMonthCents,omitempty"`
+	Databases      []*CostsDatabaseDto `json:"databases,omitempty"`
+}
+
+// CostsAddOnDto DTO.
+type CostsAddOnDto struct {
+	Code     string  `json:"code,omitempty"`
+	Name     string  `json:"name,omitempty"`
+	Quantity float64 `json:"quantity,omitempty"`
+}
+
+// CostsRegionDto DTO.
+type CostsRegionDto struct {
+	Region       *CostsRegionRefDto `json:"region,omitempty"`
+	ProjectCount float64            `json:"projectCount,omitempty"`
+	Clusters     []*CostsClusterDto `json:"clusters,omitempty"`
+}
+
+// CurrentMonthCostsDto DTO.
+type CurrentMonthCostsDto struct {
+	Period       string              `json:"period,omitempty"`
+	Plan         *CostsPlanDto       `json:"plan,omitempty"`
+	ExtraUsage   *CostsExtraUsageDto `json:"extraUsage,omitempty"`
+	Clusters     []*CostsClusterDto  `json:"clusters,omitempty"`
+	AddOns       []*CostsAddOnDto    `json:"addOns,omitempty"`
+	OtherRegions []*CostsRegionDto   `json:"otherRegions,omitempty"`
+}
+
 // PromotionSummaryDto DTO.
 type PromotionSummaryDto struct {
 	Added               float64 `json:"added,omitempty"`
@@ -5565,13 +5649,14 @@ type AuthorizationDto struct {
 
 // MembershipDto DTO.
 type MembershipDto struct {
-	IsEnabled              bool                    `json:"isEnabled"`
-	Triggers               []*MembershipTriggerDto `json:"triggers,omitempty"`
-	CustomRoles            []*RoleItemDto          `json:"customRoles,omitempty"`
-	CustomPolicies         []*PolicyItemDto        `json:"customPolicies,omitempty"`
-	SystemRoleAttachments  []*RoleItemDto          `json:"systemRoleAttachments,omitempty"`
-	Authorization          *AuthorizationDto       `json:"authorization,omitempty"`
-	RequireEmailValidation bool                    `json:"requireEmailValidation"`
+	IsEnabled                      bool                    `json:"isEnabled"`
+	Triggers                       []*MembershipTriggerDto `json:"triggers,omitempty"`
+	CustomRoles                    []*RoleItemDto          `json:"customRoles,omitempty"`
+	CustomPolicies                 []*PolicyItemDto        `json:"customPolicies,omitempty"`
+	SystemRoleAttachments          []*RoleItemDto          `json:"systemRoleAttachments,omitempty"`
+	SystemRoleAttachmentsRevisions map[string]float64      `json:"systemRoleAttachmentsRevisions,omitempty"`
+	Authorization                  *AuthorizationDto       `json:"authorization,omitempty"`
+	RequireEmailValidation         bool                    `json:"requireEmailValidation"`
 }
 
 // LogSettingsDto DTO.
@@ -5967,6 +6052,13 @@ type AccountPasskeyListItemDto struct {
 	RegisteredOnUtc string `json:"registeredOnUtc,omitempty"`
 	LastUsedOnUtc   string `json:"lastUsedOnUtc,omitempty"`
 	IsRevoked       bool   `json:"isRevoked"`
+}
+
+// AccountEmailPreferencesDto DTO.
+type AccountEmailPreferencesDto struct {
+	GettingStartedTips bool     `json:"gettingStartedTips"`
+	NewsAndOffers      bool     `json:"newsAndOffers"`
+	AlwaysSent         []string `json:"alwaysSent,omitempty"`
 }
 
 // AiRoleDto DTO.
@@ -6382,6 +6474,10 @@ type AppliedCollectionDto struct {
 	LinkedFields []string `json:"linkedFields,omitempty"`
 }
 
+// IAiPartialResult DTO.
+type IAiPartialResult struct {
+}
+
 // EndUserOwnRecordsRowDto DTO.
 type EndUserOwnRecordsRowDto struct {
 	SchemaId          string `json:"schemaId,omitempty"`
@@ -6526,14 +6622,6 @@ type FlexTierDto struct {
 type NetworkAddressesDto struct {
 	RegionCode string   `json:"regionCode,omitempty"`
 	Addresses  []string `json:"addresses,omitempty"`
-}
-
-// IntegrationTestResultItemDto DTO.
-type IntegrationTestResultItemDto struct {
-	Operation string   `json:"operation,omitempty"`
-	Result    string   `json:"result,omitempty"`
-	Errors    []string `json:"errors,omitempty"`
-	Detail    string   `json:"detail,omitempty"`
 }
 
 // MongoDbAggregateListProjection DTO.
@@ -8611,6 +8699,12 @@ type GetAccountUsageBillingResponse struct {
 	Item *UsageBillingDto `json:"item,omitempty"`
 }
 
+// GetAccountCurrentMonthCostsResponse DTO.
+type GetAccountCurrentMonthCostsResponse struct {
+	ResponseBase
+	Item *CurrentMonthCostsDto `json:"item,omitempty"`
+}
+
 // PromoteEnvironmentResponse DTO.
 type PromoteEnvironmentResponse struct {
 	ResponseBase
@@ -8740,6 +8834,7 @@ type CreateAccountResponse struct {
 	IdResponse
 	Token string                `json:"token,omitempty"`
 	Auth  *AuthenticateResponse `json:"auth,omitempty"`
+	Meta  map[string]string     `json:"meta,omitempty"`
 }
 
 // AccountTrustedDevicesResponse DTO.
@@ -8859,6 +8954,12 @@ type AccountPasskeyEnrollmentResponse struct {
 type OnboardingEmailsResponse struct {
 	ResponseBase
 	Stopped bool `json:"stopped"`
+}
+
+// MyEmailPreferencesResponse DTO.
+type MyEmailPreferencesResponse struct {
+	ResponseBase
+	Item *AccountEmailPreferencesDto `json:"item,omitempty"`
 }
 
 // GetMyAccountUserProfileResponse DTO.
@@ -11367,6 +11468,11 @@ type GetAccountUsageBilling struct {
 	RequestBase
 }
 
+// GetAccountCurrentMonthCosts DTO.
+type GetAccountCurrentMonthCosts struct {
+	RequestBase
+}
+
 // VerifyAccount DTO.
 type VerifyAccount struct {
 	RequestBase
@@ -12026,6 +12132,18 @@ type UseOnboardingEmailsLink struct {
 	Action string `json:"action,omitempty"`
 }
 
+// GetMyEmailPreferences DTO.
+type GetMyEmailPreferences struct {
+	RequestBase
+}
+
+// UpdateMyEmailPreferencesRequest DTO.
+type UpdateMyEmailPreferencesRequest struct {
+	RequestBase
+	GettingStartedTips *bool `json:"gettingStartedTips,omitempty"`
+	NewsAndOffers      *bool `json:"newsAndOffers,omitempty"`
+}
+
 // GetMyAccountUserProfile DTO.
 type GetMyAccountUserProfile struct {
 	RequestBase
@@ -12361,6 +12479,12 @@ type UpdatePasswordComplexity struct {
 	AllowedSpecial string   `json:"allowedSpecial,omitempty"`
 }
 
+// UpdateAppReturnUrls DTO.
+type UpdateAppReturnUrls struct {
+	CodeMashRequestBase
+	Urls []string `json:"urls,omitempty"`
+}
+
 // GetAuthenticationSettings DTO.
 type GetAuthenticationSettings struct {
 	CodeMashRequestBase
@@ -12370,12 +12494,6 @@ type GetAuthenticationSettings struct {
 type UpdateAuthenticationSettings struct {
 	CodeMashRequestBase
 	AllowUsernames bool `json:"allowUsernames"`
-}
-
-// UpdateAppReturnUrls DTO.
-type UpdateAppReturnUrls struct {
-	CodeMashRequestBase
-	Urls []string `json:"urls,omitempty"`
 }
 
 // DeleteSchemaTrigger DTO.
@@ -13906,6 +14024,7 @@ type GetPushDevices struct {
 	DeviceKey             string `json:"deviceKey,omitempty"`
 	Platform              string `json:"platform,omitempty"`
 	DatabaseIntegrationId string `json:"databaseIntegrationId,omitempty"`
+	IntegrationId         string `json:"integrationId,omitempty"`
 }
 
 // GetNotificationInboxRequest DTO.

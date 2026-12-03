@@ -1041,7 +1041,8 @@ func (m *NotificationsModule) RegisterDevice(ctx context.Context, req map[string
 // GetPushDevices performs GET /{version}/notifications/push/devices (scope: project).
 //
 // Narrow the list with userId, deviceKey (the provider token) or platform
-// (ios, android, chrome, safari, expo) in req.
+// (ios, android, chrome, safari, expo) in req. "integrationId" keeps only the
+// devices that push integration can deliver to.
 func (m *NotificationsModule) GetPushDevices(ctx context.Context, req map[string]any, out any) error {
 	return m.t.Send(ctx, transport.Request{
 		Target:     transport.TargetHub,
