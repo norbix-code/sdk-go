@@ -4648,6 +4648,7 @@ type ImportUserRowDto struct {
 	Email           string              `json:"email,omitempty"`
 	UserName        string              `json:"userName,omitempty"`
 	UserGeneralInfo *UserGeneralInfoDto `json:"userGeneralInfo,omitempty"`
+	MarketingOptIn  *bool               `json:"marketingOptIn,omitempty"`
 	Roles           []string            `json:"roles,omitempty"`
 	CreatedOn       *float64            `json:"createdOn,omitempty"`
 	HashFormat      string              `json:"hashFormat,omitempty"`

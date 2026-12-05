@@ -48,6 +48,8 @@ func (m *MembershipModule) SaveGuestUser(ctx context.Context, req map[string]any
 }
 
 // SaveUserNameUser performs POST /{version}/membership/auth/register/user-name (scope: optional).
+//
+// Send "marketingOptIn": true when the person agreed to news and offers. Leave it out and the person starts with marketing off.
 func (m *MembershipModule) SaveUserNameUser(ctx context.Context, req map[string]any, out any) error {
 	return m.t.Send(ctx, transport.Request{
 		Target:     transport.TargetAPI,
@@ -60,6 +62,8 @@ func (m *MembershipModule) SaveUserNameUser(ctx context.Context, req map[string]
 }
 
 // SaveEmailUser performs POST /{version}/membership/auth/register/email (scope: optional).
+//
+// Send "marketingOptIn": true when the person agreed to news and offers. Leave it out and the person starts with marketing off.
 func (m *MembershipModule) SaveEmailUser(ctx context.Context, req map[string]any, out any) error {
 	return m.t.Send(ctx, transport.Request{
 		Target:     transport.TargetAPI,
@@ -72,6 +76,8 @@ func (m *MembershipModule) SaveEmailUser(ctx context.Context, req map[string]any
 }
 
 // SavePhoneUser performs POST /{version}/membership/auth/register/phone (scope: project).
+//
+// Send "marketingOptIn": true when the person agreed to news and offers. Leave it out and the person starts with marketing off.
 func (m *MembershipModule) SavePhoneUser(ctx context.Context, req map[string]any, out any) error {
 	return m.t.Send(ctx, transport.Request{
 		Target:     transport.TargetAPI,
@@ -855,6 +861,7 @@ func (m *MembershipModule) SignInWithSocialIdToken(ctx context.Context, provider
 // FinishInvitation performs POST /{version}/membership/auth/invitation/finish (scope: optional).
 //
 // Finishes an invitation: token from the invitation email, password, names. Sign-in is optional (dtos.FinishInvitationRequest).
+// Send "marketingOptIn": true when the person agreed to news and offers. Leave it out and the person starts with marketing off.
 func (m *MembershipModule) FinishInvitation(ctx context.Context, req map[string]any, out any) error {
 	return m.t.Send(ctx, transport.Request{
 		Target:     transport.TargetAPI,

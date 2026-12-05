@@ -535,6 +535,7 @@ func (m *MembershipModule) CreateExecutionIdentity(ctx context.Context, req map[
 // ImportUsers performs POST /{version}/membership/users/import (scope: project).
 //
 // Imports users in one call: users rows, ignoreDefaultRoles, dryRun (dtos.ImportUsersRequest).
+// A row may carry "marketingOptIn": true when the person agreed to news and offers. Leave it out and the person starts with marketing off.
 func (m *MembershipModule) ImportUsers(ctx context.Context, req map[string]any, out any) error {
 	return m.t.Send(ctx, transport.Request{
 		Target:     transport.TargetHub,

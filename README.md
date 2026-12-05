@@ -374,6 +374,12 @@ FunctionId}, InvocationType}`; a Workflow action is
   `DeleteServiceUserApiKey(ctx, userId, keyId, …)`.
 - `client.API.Membership.FinishInvitation` completes an invitation (sign-in
   optional) and `SendTestPasswordReset` sends a test reset email.
+- The marketing choice: `SaveEmailUser`, `SaveUserNameUser`, `SavePhoneUser`
+  (and the other sign-up calls), `FinishInvitation` and each `ImportUsers` row
+  take `"marketingOptIn": true` when the person agreed to news and offers. Leave
+  it out and the person starts with marketing off. Transactional e-mails always
+  go. In the typed requests it is `MarketingOptIn *bool` (on `dtos.SaveNewUser`,
+  the base of every sign-up request), so nil is left out.
 - A typed list on a read now goes on the query one value per item
   (`"roleNames": []string{"Editor","User"}` → `roleNames=Editor&roleNames=User`);
   before, only `[]any` did and a `[]string` went as `"[Editor User]"`.

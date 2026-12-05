@@ -590,9 +590,15 @@ type SaveUser struct {
 	IgnoreUserRegistersAsRole bool                `json:"ignoreUserRegistersAsRole"`
 }
 
+// SaveNewUser DTO.
+type SaveNewUser struct {
+	SaveUser
+	MarketingOptIn *bool `json:"marketingOptIn,omitempty"`
+}
+
 // SaveUserWithRolesBase DTO.
 type SaveUserWithRolesBase struct {
-	SaveUser
+	SaveNewUser
 	Roles []string `json:"roles,omitempty"`
 	Tags  []string `json:"tags,omitempty"`
 }
@@ -2952,18 +2958,18 @@ type SaveSystemUserWithPermissions struct {
 
 // SaveGuestUser DTO.
 type SaveGuestUser struct {
-	SaveUser
+	SaveNewUser
 }
 
 // SavePhoneUser DTO.
 type SavePhoneUser struct {
-	SaveUser
+	SaveNewUser
 	Phone string `json:"phone,omitempty"`
 }
 
 // SaveUserNameUser DTO.
 type SaveUserNameUser struct {
-	SaveUser
+	SaveNewUser
 	Password string   `json:"password,omitempty"`
 	UserName string   `json:"userName,omitempty"`
 	Roles    []string `json:"roles,omitempty"`
@@ -2971,7 +2977,7 @@ type SaveUserNameUser struct {
 
 // SaveEmailUser DTO.
 type SaveEmailUser struct {
-	SaveUser
+	SaveNewUser
 	Password string   `json:"password,omitempty"`
 	Email    string   `json:"email,omitempty"`
 	Roles    []string `json:"roles,omitempty"`
@@ -3058,13 +3064,14 @@ type InviteUserRequest struct {
 // FinishInvitationRequest DTO.
 type FinishInvitationRequest struct {
 	CodeMashRequestBase
-	Token       string `json:"token,omitempty"`
-	Password    string `json:"password,omitempty"`
-	FullName    string `json:"fullName,omitempty"`
-	Salutation  string `json:"salutation,omitempty"`
-	DisplayName string `json:"displayName,omitempty"`
-	FirstName   string `json:"firstName,omitempty"`
-	LastName    string `json:"lastName,omitempty"`
+	Token          string `json:"token,omitempty"`
+	Password       string `json:"password,omitempty"`
+	FullName       string `json:"fullName,omitempty"`
+	Salutation     string `json:"salutation,omitempty"`
+	DisplayName    string `json:"displayName,omitempty"`
+	FirstName      string `json:"firstName,omitempty"`
+	LastName       string `json:"lastName,omitempty"`
+	MarketingOptIn *bool  `json:"marketingOptIn,omitempty"`
 }
 
 // StartLinkIdentityRequest DTO.
