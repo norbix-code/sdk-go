@@ -4664,6 +4664,8 @@ type ImportUserRowDto struct {
 	UserName *string `json:"userName,omitempty"`
 	// @DataMember(Name="userGeneralInfo")
 	UserGeneralInfo *UserGeneralInfoDto `json:"userGeneralInfo,omitempty"`
+	// @DataMember(Name="marketingOptIn")
+	MarketingOptIn *bool `json:"marketingOptIn,omitempty"`
 	// @DataMember(Name="roles")
 	Roles []string `json:"roles,omitempty"`
 	// @DataMember(Name="createdOn")

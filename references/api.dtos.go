@@ -306,8 +306,17 @@ type SaveUser struct {
 }
 
 // @DataContract
-type SaveUserWithRolesBase struct {
+type SaveNewUser struct {
 	SaveUser
+	/** @description The person's own marketing choice (the sign-up form's checkbox). true = they agreed to marketing messages; false or not sent = marketing starts blocked. Only for the new login and a new contact; an existing contact keeps its choice. Transactional messages are always sent. */
+	// @DataMember
+	// @ApiMember(DataType="boolean", Description="The person's own marketing choice (the sign-up form's checkbox). true = they agreed to marketing messages; false or not sent = marketing starts blocked. Only for the new login and a new contact; an existing contact keeps its choice. Transactional messages are always sent.", Name="MarketingOptIn", ParameterType="body")
+	MarketingOptIn *bool `json:"marketingOptIn,omitempty"`
+}
+
+// @DataContract
+type SaveUserWithRolesBase struct {
+	SaveNewUser
 	// @DataMember
 	Roles []string `json:"roles"`
 	/** @description Tags to put on the new user's contact (free labels campaigns and segments select by, normalised like any tag). Only here, on the routes that need membership:create — a public self sign-up cannot tag itself. Ignored for a service user (no contact). */
@@ -3564,7 +3573,7 @@ func (SaveSystemUserWithPermissions) HttpMethod() string             { return "P
 // @Api(Description="Membership")
 // @DataContract
 type SaveGuestUser struct {
-	SaveUser
+	SaveNewUser
 }
 
 func (SaveGuestUser) CreateResponse() (r SaveGuestUserResponse) { return }
@@ -3575,7 +3584,7 @@ func (SaveGuestUser) HttpMethod() string                        { return "POST" 
 // @Api(Description="Membership")
 // @DataContract
 type SavePhoneUser struct {
-	SaveUser
+	SaveNewUser
 	/** @description Phone number for the new user, in E.164 format. */
 	// @DataMember
 	// @ApiMember(Description="Phone number for the new user, in E.164 format.", IsRequired=true)
@@ -3590,7 +3599,7 @@ func (SavePhoneUser) HttpMethod() string             { return "POST" }
 // @Api(Description="Membership")
 // @DataContract
 type SaveUserNameUser struct {
-	SaveUser
+	SaveNewUser
 	// @DataMember
 	Password string `json:"password"`
 	// @DataMember
@@ -3609,7 +3618,7 @@ func (SaveUserNameUser) HttpMethod() string             { return "POST" }
 // @Api(Description="Membership")
 // @DataContract
 type SaveEmailUser struct {
-	SaveUser
+	SaveNewUser
 	// @DataMember
 	Password string `json:"password"`
 	// @DataMember
@@ -3870,6 +3879,10 @@ type FinishInvitationRequest struct {
 	// @DataMember
 	// @ApiMember(Description="Optional last name; wins over the one taken from FullName.")
 	LastName *string `json:"lastName,omitempty"`
+	/** @description Optional. The person's own choice: true = send them news and offers. Leave it out and the person starts with marketing off. Transactional e-mails are always sent. */
+	// @DataMember
+	// @ApiMember(DataType="boolean", Description="Optional. The person's own choice: true = send them news and offers. Leave it out and the person starts with marketing off. Transactional e-mails are always sent.", Name="MarketingOptIn")
+	MarketingOptIn *bool `json:"marketingOptIn,omitempty"`
 }
 
 func (FinishInvitationRequest) CreateResponse() (r EmptyResponse) { return }
