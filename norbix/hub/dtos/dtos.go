@@ -1643,25 +1643,6 @@ type MembershipIntegrationRequest struct {
 	IsEnabled       bool               `json:"isEnabled"`
 }
 
-// DisplayName DTO.
-type DisplayName struct {
-	Value string `json:"value,omitempty"`
-}
-
-// RoleName DTO.
-type RoleName struct {
-	Name                string `json:"name,omitempty"`
-	DisplayName         string `json:"displayName,omitempty"`
-	IsAdministrator     bool   `json:"isAdministrator"`
-	IsAuthenticated     bool   `json:"isAuthenticated"`
-	IsGuest             bool   `json:"isGuest"`
-	IsRootRole          bool   `json:"isRootRole"`
-	IsCollaboratorRole  bool   `json:"isCollaboratorRole"`
-	IsProjectSystemRole bool   `json:"isProjectSystemRole"`
-	IsAccountSystemRole bool   `json:"isAccountSystemRole"`
-	IsSystemRole        bool   `json:"isSystemRole"`
-}
-
 // OktaMembershipIntegrationRequest DTO.
 type OktaMembershipIntegrationRequest struct {
 	MembershipIntegrationRequest
@@ -5533,6 +5514,7 @@ type AuthenticationFlowSummaryDto struct {
 	Provider                 string                               `json:"provider,omitempty"`
 	PasswordComplexity       *AuthenticationFlowPasswordPolicyDto `json:"passwordComplexity,omitempty"`
 	RequireEmailVerification *bool                                `json:"requireEmailVerification,omitempty"`
+	RequireSignInEmailCode   *bool                                `json:"requireSignInEmailCode,omitempty"`
 }
 
 // AiAssistantDto DTO.
@@ -6309,6 +6291,7 @@ type MembershipAuthorizationViewDto struct {
 	AllowAnyoneToSignUp          bool                           `json:"allowAnyoneToSignUp"`
 	WelcomeEmailTriggers         []string                       `json:"welcomeEmailTriggers,omitempty"`
 	RequireEmailVerification     bool                           `json:"requireEmailVerification"`
+	RequireSignInEmailCode       bool                           `json:"requireSignInEmailCode"`
 }
 
 // MembershipEmailTokenDto DTO.
@@ -8378,6 +8361,7 @@ type SupportCaseDetailDto struct {
 type SupportCaseListProjection struct {
 	ViewId          string                `json:"viewId,omitempty"`
 	ProjectId       string                `json:"projectId,omitempty"`
+	ReporterId      string                `json:"reporterId,omitempty"`
 	Kind            SupportCaseKind       `json:"kind,omitempty"`
 	Severity        SupportCaseSeverity   `json:"severity,omitempty"`
 	Status          SupportCaseStatus     `json:"status,omitempty"`
@@ -10339,8 +10323,9 @@ type GetSchedulerTasksResponse struct {
 // GetSchedulerTaskRunsResponse DTO.
 type GetSchedulerTaskRunsResponse struct {
 	ResponseBase
-	LogsEnabled bool                   `json:"logsEnabled"`
-	Runs        []*SchedulerTaskRunDto `json:"runs,omitempty"`
+	LogsEnabled    bool                   `json:"logsEnabled"`
+	StorageWarning string                 `json:"storageWarning,omitempty"`
+	Runs           []*SchedulerTaskRunDto `json:"runs,omitempty"`
 }
 
 // ResolveResourcesResponse DTO.
@@ -11415,6 +11400,11 @@ type CreateStripeCheckoutSession struct {
 	Embedded            *bool                     `json:"embedded,omitempty"`
 }
 
+// EndManagedServiceTrial DTO.
+type EndManagedServiceTrial struct {
+	RequestBase
+}
+
 // GetStripeBillingPortalUrl DTO.
 type GetStripeBillingPortalUrl struct {
 	RequestBase
@@ -12445,6 +12435,7 @@ type UpdateAuthorizationSettings struct {
 	ResetPasswordTokenExpiration *float64                     `json:"resetPasswordTokenExpiration,omitempty"`
 	ResetPasswordCallback        string                       `json:"resetPasswordCallback,omitempty"`
 	RequireEmailVerification     *bool                        `json:"requireEmailVerification,omitempty"`
+	RequireSignInEmailCode       *bool                        `json:"requireSignInEmailCode,omitempty"`
 	VerificationCallback         string                       `json:"verificationCallback,omitempty"`
 	WelcomeEmailTemplate         string                       `json:"welcomeEmailTemplate,omitempty"`
 	AllowPasswordChangedEmail    *bool                        `json:"allowPasswordChangedEmail,omitempty"`

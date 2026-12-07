@@ -253,6 +253,57 @@ link and always answers OK. While the project blocks sign-in until the e-mail is
 verified, a password sign-in answers 401 with `errors.CodeEmailNotVerified`
 (`CM-ERRORS-MEMBERSHIP-USERS-052`); `errors.IsEmailNotVerified(err)` says so.
 
+### Sign-in code (a code by e-mail after the password)
+
+A project can ask every password sign-in for a 6-digit code sent to the login's
+e-mail address. It is the project setting `RequireSignInEmailCode`:
+`c.Hub.Membership.UpdateAuthorizationSettings(ctx, map[string]any{"setting": "RequireSignInEmailCode", "requireSignInEmailCode": true}, nil)`;
+read it back as `RequireSignInEmailCode` on `dtos.MembershipAuthorizationViewDto`.
+Saving is refused with `CM-ERRORS-MEMBERSHIP-USERS-060` when an environment has
+no default e-mail integration or e-mail + password sign-in is off.
+
+There are no extra routes. The first `Login` (right password, no code) fails
+with `*errors.SignInCodeError`, `Kind` `errors.SignInCodeNeeded`: nobody is
+signed in, a code is in the mailbox, and `SentTo` is the masked address to
+show. Call `Login` again with the same user name and password plus
+`SignInCode`. The same call without a code sends a new one (nothing new is sent
+within 30 seconds). The SDK never keeps the password: hold it in memory only
+while the code screen is open.
+
+```go
+import (
+    stderrors "errors"
+
+    "github.com/norbix-code/sdk-go/v2/norbix"
+    norbixerr "github.com/norbix-code/sdk-go/v2/norbix/errors"
+)
+
+creds := norbix.LoginCredentials{UserName: "tom.baker@bookclub.example", Password: password}
+_, err := c.Login(ctx, creds)
+
+var codeErr *norbixerr.SignInCodeError
+if stderrors.As(err, &codeErr) && codeErr.Kind == norbixerr.SignInCodeNeeded {
+    showCodeScreen(codeErr.SentTo) // "to•••@bookclub.example"
+}
+
+// later, with the code the user typed:
+creds.SignInCode = "123456"
+_, err = c.Login(ctx, creds)
+```
+
+`*errors.SignInCodeError` is still an `*errors.AuthenticationError` and an
+`*errors.Error` for `errors.As` (HTTP 401), so code that handles those keeps
+working; `errors.IsSignInCode(err)` is the short check. Use `errors.As`, not a
+type assertion, to read it.
+
+| `Kind` | value | gateway code (HTTP 401) | what to do |
+| --- | --- | --- | --- |
+| `errors.SignInCodeNeeded` | `codeNeeded` | `errors.CodeSignInCodeNeeded` (`CM-ERRORS-MEMBERSHIP-USERS-055`) | ask for the code; `Method` is `EmailCode`, `SentTo` the masked address |
+| `errors.SignInCodeWrong` | `wrongCode` | `errors.CodeSignInCodeWrong` (`…-056`) | wrong, used or older than 10 minutes: let the user type again or ask for a new code |
+| `errors.SignInCodeLocked` | `locked` | `errors.CodeSignInCodeLocked` (`…-057`) | five wrong codes: code sign-in is locked for 30 minutes |
+| `errors.SignInCodeTooMany` | `tooManyCodes` | `errors.CodeSignInCodeTooMany` (`…-058`) | five codes sent within 30 minutes: wait before asking for another |
+| `errors.SignInCodeCannotSend` | `cannotSend` | `errors.CodeSignInCodeCannotSend` (`…-059`) | the project cannot send the e-mail right now |
+
 ### Email: stop a campaign, check a domain, read preferences from a link
 
 `c.Hub.Notifications.StopEmailCampaign`, `GetEmailDisableDependencies` and `CheckEmailIntegrationDomainHealth` cover the Email campaign, module and integration checks; `c.Hub.Email.GetEmailPreferencesByLink(ctx, map[string]any{"token": t}, &out)` reads the preferences behind a signed unsubscribe link and needs no API key. To read one campaign message use `GetEmailCampaignBatchNotification(ctx, campaignID, batchID, notificationID, …)` (the `…/messages/{id}` methods were removed with their gateway route).
