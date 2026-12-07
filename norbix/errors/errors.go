@@ -68,6 +68,126 @@ func IsEmailNotVerified(err error) bool {
 	return false
 }
 
+// The gateway's codes for a password sign-in that stopped at the second step:
+// the project asks for a 6-digit code sent by e-mail after the password
+// (project setting RequireSignInEmailCode). All are HTTP 401 on the sign-in.
+const (
+	// CodeSignInCodeNeeded: the password was right, a code was e-mailed,
+	// nobody is signed in yet.
+	CodeSignInCodeNeeded = "CM-ERRORS-MEMBERSHIP-USERS-055"
+	// CodeSignInCodeWrong: the code is wrong, used or older than 10 minutes.
+	CodeSignInCodeWrong = "CM-ERRORS-MEMBERSHIP-USERS-056"
+	// CodeSignInCodeLocked: five wrong codes, code sign-in is locked for 30 minutes.
+	CodeSignInCodeLocked = "CM-ERRORS-MEMBERSHIP-USERS-057"
+	// CodeSignInCodeTooMany: five codes were sent within 30 minutes.
+	CodeSignInCodeTooMany = "CM-ERRORS-MEMBERSHIP-USERS-058"
+	// CodeSignInCodeCannotSend: the project cannot send the e-mail right now.
+	CodeSignInCodeCannotSend = "CM-ERRORS-MEMBERSHIP-USERS-059"
+)
+
+// SignInCodeKind says which answer of the second sign-in step an error is.
+type SignInCodeKind string
+
+const (
+	// SignInCodeNeeded: the password was right, a 6-digit code was e-mailed,
+	// nobody is signed in yet. Ask for the code and send the same user name
+	// and password again with LoginCredentials.SignInCode. The same call
+	// without a code sends a new one (not within 30 seconds of the last).
+	SignInCodeNeeded SignInCodeKind = "codeNeeded"
+	// SignInCodeWrong: the code is wrong, used or older than 10 minutes.
+	SignInCodeWrong SignInCodeKind = "wrongCode"
+	// SignInCodeLocked: five wrong codes, code sign-in is locked for 30 minutes.
+	SignInCodeLocked SignInCodeKind = "locked"
+	// SignInCodeTooMany: five codes were sent within 30 minutes; wait before
+	// asking for another.
+	SignInCodeTooMany SignInCodeKind = "tooManyCodes"
+	// SignInCodeCannotSend: the project cannot send the e-mail right now.
+	SignInCodeCannotSend SignInCodeKind = "cannotSend"
+)
+
+var signInCodeKinds = map[string]SignInCodeKind{
+	CodeSignInCodeNeeded:     SignInCodeNeeded,
+	CodeSignInCodeWrong:      SignInCodeWrong,
+	CodeSignInCodeLocked:     SignInCodeLocked,
+	CodeSignInCodeTooMany:    SignInCodeTooMany,
+	CodeSignInCodeCannotSend: SignInCodeCannotSend,
+}
+
+// SignInCodeError is returned when a password sign-in (Login) stopped at the
+// second step: HTTP 401 with one of the CodeSignInCode… codes. Kind says which
+// answer it is.
+//
+// It is still an *AuthenticationError and an *Error for errors.As, so code
+// that already handles those keeps working:
+//
+//	var codeErr *errors.SignInCodeError
+//	if stderrors.As(err, &codeErr) && codeErr.Kind == errors.SignInCodeNeeded {
+//		// show the code screen with codeErr.SentTo
+//	}
+//
+// The SDK never keeps the password: the app holds it until the code is typed.
+type SignInCodeError struct {
+	// Base is the same *Error an *AuthenticationError carries (Message,
+	// Status, Code, Errors, Body …).
+	Base *Error
+	// Kind says which answer this is.
+	Kind SignInCodeKind
+	// Method is how the code travels ("EmailCode" today). Set for SignInCodeNeeded.
+	Method string
+	// SentTo is the masked address the code went to ("to•••@example.com").
+	// Set for SignInCodeNeeded.
+	SentTo string
+}
+
+func (e *SignInCodeError) Error() string { return e.Base.Error() }
+
+// Unwrap gives the *AuthenticationError this error also is, which in turn
+// unwraps to the *Error.
+func (e *SignInCodeError) Unwrap() error { return &AuthenticationError{e.Base} }
+
+// IsSignInCode reports whether err is an answer of the second sign-in step
+// (*SignInCodeError). It sees through wrapped errors.
+func IsSignInCode(err error) bool {
+	var codeErr *SignInCodeError
+	return stderrors.As(err, &codeErr) && codeErr != nil
+}
+
+// signInCodeErrorOf turns a 401 that carries one of the sign-in code codes
+// into a *SignInCodeError; nil for every other answer. source is the
+// responseStatus block (or the body when it has none): method and sentTo
+// travel in its meta, and an error's own context is read too.
+func signInCodeErrorOf(base *Error, source map[string]any) *SignInCodeError {
+	if base.Status != http.StatusUnauthorized {
+		return nil
+	}
+	kind, found := signInCodeKinds[base.Code]
+	for i := 0; !found && i < len(base.Errors); i++ {
+		kind, found = signInCodeKinds[base.Errors[i].ErrorCode]
+	}
+	if !found {
+		return nil
+	}
+	out := &SignInCodeError{Base: base, Kind: kind}
+	metas := make([]map[string]any, 0, len(base.Errors)+1)
+	if meta, ok := source["meta"].(map[string]any); ok {
+		metas = append(metas, meta)
+	}
+	for _, item := range base.Errors {
+		if item.Context != nil {
+			metas = append(metas, item.Context)
+		}
+	}
+	for _, meta := range metas {
+		if out.Method == "" {
+			out.Method = stringField(meta, "method")
+		}
+		if out.SentTo == "" {
+			out.SentTo = stringField(meta, "sentTo")
+		}
+	}
+	return out
+}
+
 // Item is one error inside the gateway's responseStatus.errors list.
 type Item struct {
 	// ErrorCode is the gateway's own code, e.g. "CM-ERRORS-FILES-016".
@@ -204,6 +324,9 @@ func FromBody(raw []byte, status int) error {
 	base := baseOf(err)
 	base.Errors = items
 	base.Body = raw
+	if codeErr := signInCodeErrorOf(base, source); codeErr != nil {
+		return codeErr
+	}
 	return err
 }
 
@@ -322,6 +445,8 @@ func baseOf(err error) *Error {
 	case *AuthenticationError:
 		return e.Base
 	case *ValidationError:
+		return e.Base
+	case *SignInCodeError:
 		return e.Base
 	default:
 		return &Error{}

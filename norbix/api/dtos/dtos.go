@@ -2142,6 +2142,7 @@ type SocialSignInStartResponse struct {
 type SocialSignInTokenResponse struct {
 	ResponseBase
 	BearerToken string            `json:"bearerToken,omitempty"`
+	SessionId   string            `json:"sessionId,omitempty"`
 	UserId      string            `json:"userId,omitempty"`
 	DisplayName string            `json:"displayName,omitempty"`
 	ExpiresAt   string            `json:"expiresAt,omitempty"`
@@ -3148,6 +3149,7 @@ type ExchangeSocialSignInCodeRequest struct {
 	Provider     string `json:"provider,omitempty"`
 	Code         string `json:"code,omitempty"`
 	CodeVerifier string `json:"codeVerifier,omitempty"`
+	Mode         string `json:"mode,omitempty"`
 }
 
 // SignInWithSocialIdTokenRequest DTO.
@@ -3159,6 +3161,7 @@ type SignInWithSocialIdTokenRequest struct {
 	RawNonce    string `json:"rawNonce,omitempty"`
 	GivenName   string `json:"givenName,omitempty"`
 	FamilyName  string `json:"familyName,omitempty"`
+	Mode        string `json:"mode,omitempty"`
 }
 
 // UnblockUserRequest DTO.

@@ -34,6 +34,12 @@ type LoginCredentials struct {
 	// sliding 30 days, false (the default) for a sliding 12 hours. Never
 	// longer than 90 days from the sign-in.
 	RememberMe bool `json:"rememberMe"`
+	// SignInCode is the 6-digit code of the second sign-in step, for a project
+	// that asks for an e-mailed code after the password. The first Login (no
+	// code) fails with *errors.SignInCodeError, Kind errors.SignInCodeNeeded;
+	// call Login again with the same user name and password plus the code.
+	// It is sent as meta.signInCode, and not at all when empty.
+	SignInCode string `json:"-"`
 }
 
 // auth bundles the shared mutators every client embeds.
@@ -97,7 +103,8 @@ func (a *auth) IsAuthenticated() bool {
 }
 
 // login performs the shared /auth POST and stores the returned bearer token.
-// rememberMe is always sent, true or false.
+// rememberMe is always sent, true or false. The code of the second sign-in
+// step travels in meta; without a code the body has no meta at all.
 func (a *auth) login(ctx context.Context, creds LoginCredentials) (map[string]any, error) {
 	if creds.Provider == "" {
 		creds.Provider = "credentials"
@@ -107,6 +114,9 @@ func (a *auth) login(ctx context.Context, creds LoginCredentials) (map[string]an
 		"password":   creds.Password,
 		"provider":   creds.Provider,
 		"rememberMe": creds.RememberMe,
+	}
+	if creds.SignInCode != "" {
+		body["meta"] = map[string]any{"signInCode": creds.SignInCode}
 	}
 	var result map[string]any
 	err := a.t.Send(ctx, transport.Request{
@@ -153,6 +163,12 @@ func New(opts Options, httpClient ...*http.Client) (*Client, error) {
 }
 
 // Login authenticates a user and stores the returned bearer token on the client.
+//
+// A project that asks for an e-mailed code after the password answers the
+// first call with *errors.SignInCodeError (Kind errors.SignInCodeNeeded,
+// SentTo): nobody is signed in yet. Call again with the same user name and
+// password plus LoginCredentials.SignInCode. The same call without a code
+// sends a new one. The SDK never keeps the credentials.
 func (c *Client) Login(ctx context.Context, creds LoginCredentials) (map[string]any, error) {
 	return c.login(ctx, creds)
 }
