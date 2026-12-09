@@ -257,3 +257,25 @@ func TestGetSchedulerTaskRunsDecodesTheRuns(t *testing.T) {
 		t.Errorf("runs: got %+v", out.Runs)
 	}
 }
+
+// A WebhookCall run carries the receiver's answer on its latest try.
+func TestGetSchedulerTaskRunsDecodesTheWebhookAnswer(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"logsEnabled":true,"runs":[{"logId":"log_3","outcome":"Fired","executionIdentityIsDefault":true,"answer":{"destinationId":"whd_7Hq2mZ9vXc4LpR8wT1yK3n","statusCode":202,"body":"{\"received\":true}","try":1,"delivered":true,"final":true,"durationMs":84,"atUtc":"2026-12-09T09:00:01Z","atUnix":1796806801}}]}`)
+	}))
+	defer srv.Close()
+
+	var out dtos.GetSchedulerTaskRunsResponse
+	if err := newSchedulerTestModule(srv.URL).GetSchedulerTaskRuns(context.Background(), testSchedulerTaskID, nil, &out); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(out.Runs) != 1 || out.Runs[0].Answer == nil {
+		t.Fatalf("runs: got %+v", out.Runs)
+	}
+	a := out.Runs[0].Answer
+	if a.DestinationId != "whd_7Hq2mZ9vXc4LpR8wT1yK3n" || a.StatusCode == nil || *a.StatusCode != 202 || a.Body != `{"received":true}` ||
+		a.Try != 1 || !a.Delivered || !a.Final || a.NextTryAtUnix != nil || a.DurationMs == nil || *a.DurationMs != 84 {
+		t.Errorf("answer: got %+v", a)
+	}
+}
