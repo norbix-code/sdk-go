@@ -1647,20 +1647,22 @@ type EmailCampaignDto struct {
 	Template                *EmailTemplateDto                 `json:"template,omitempty"`
 	ValidationIntegrationId string                            `json:"validationIntegrationId,omitempty"`
 	AttachmentFileIds       []string                          `json:"attachmentFileIds,omitempty"`
+	TestOfIntegrationId     string                            `json:"testOfIntegrationId,omitempty"`
 	TemplateIsSystem        bool                              `json:"templateIsSystem"`
 }
 
 // EmailCampaignListProjection DTO.
 type EmailCampaignListProjection struct {
-	ViewId        string              `json:"viewId,omitempty"`
-	TemplateName  string              `json:"templateName,omitempty"`
-	TemplateId    string              `json:"templateId,omitempty"`
-	IntegrationId string              `json:"integrationId,omitempty"`
-	Language      string              `json:"language,omitempty"`
-	Strategy      string              `json:"strategy,omitempty"`
-	LatestStatus  CampaignStatus      `json:"latestStatus,omitempty"`
-	CreatedOn     string              `json:"createdOn,omitempty"`
-	Outcome       *CampaignOutcomeDto `json:"outcome,omitempty"`
+	ViewId              string              `json:"viewId,omitempty"`
+	TemplateName        string              `json:"templateName,omitempty"`
+	TemplateId          string              `json:"templateId,omitempty"`
+	IntegrationId       string              `json:"integrationId,omitempty"`
+	Language            string              `json:"language,omitempty"`
+	Strategy            string              `json:"strategy,omitempty"`
+	LatestStatus        CampaignStatus      `json:"latestStatus,omitempty"`
+	CreatedOn           string              `json:"createdOn,omitempty"`
+	Outcome             *CampaignOutcomeDto `json:"outcome,omitempty"`
+	TestOfIntegrationId string              `json:"testOfIntegrationId,omitempty"`
 }
 
 // BatchStatusChangeEntryDto DTO.
