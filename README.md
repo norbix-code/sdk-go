@@ -1218,6 +1218,35 @@ err := client.Hub.Code.InstallMarketplaceWorkflow(ctx, "ml_workflow_order_thanks
 A connector listing is `CM-ERRORS-MARKETPLACE-035`; a reference missing or undeclared is
 `CM-ERRORS-MARKETPLACE-036`, one error per key.
 
+## Marketplace functions from your app
+
+`client.API.Code.InvokeMarketplaceFunction` calls an installed Marketplace
+function (its `func_…` id in this environment) as the signed-in project user,
+on the project API host, and answers in the same request:
+`dtos.InvokeMarketplaceFunctionResponse` — `IsSuccess`, `Output`,
+`VendorRequestId`. The user may call it when one of their roles holds
+`marketplace:execute` on the function or on its connection — for example the
+connection's "Functions only" package. The team's twin is
+`client.Hub.Code.InvokeMarketplaceFunction`.
+
+A built-in can limit how often one user calls it. Over the limit the call
+fails with a `*errors.RateLimitError`: HTTP 429, `Code`
+`CM-ERRORS-MARKETPLACE-055`, and `RetryAfterSeconds()` from the `Retry-After`
+header. The SDK never resends the POST, so the call is not paid twice.
+
+```go
+var res dtos.InvokeMarketplaceFunctionResponse
+err := client.API.Code.InvokeMarketplaceFunction(ctx, "func_…", map[string]any{
+	"payload": map[string]any{"text": "house", "target": "lt"},
+}, &res)
+// res.Output → {"translatedText": "namas", "detectedSourceLanguage": "en", "sourceLanguage": "en", "targetLanguage": "lt"}
+
+var rl *norbixerr.RateLimitError
+if errors.As(err, &rl) && rl.Base.Code == "CM-ERRORS-MARKETPLACE-055" {
+	// this user's limit: wait *rl.RetryAfterSeconds() seconds before calling again
+}
+```
+
 ## Marketplace function runs
 
 Each call of a marketplace function is one run row: an invoke (user, API
@@ -1312,6 +1341,8 @@ and the signed resume link from a notification (`OpenCodeWorkflowResumeLink`,
 the seven an app's backend calls on the API host: `InvokeCodeWorkflow`,
 `GetCodeWorkflowRuns`, `GetCodeWorkflowRun`, `GetCodeWorkflowRunLogs`,
 `ResumeCodeWorkflowRunByKey`, `RetryCodeWorkflowRunStep`, `CancelCodeWorkflowRun`.
+It also has `InvokeMarketplaceFunction` (see
+[Marketplace functions from your app](#marketplace-functions-from-your-app)).
 
 `GetCodeWorkflows` lists newest first and takes `"search"` (part of the name);
 `GetCodeWorkflowRuns` (both hosts) takes `"workflowVersion"` for the runs of one

@@ -19,8 +19,10 @@ import (
 // and the run routes an app's backend calls on the API host: start a run,
 // list a workflow's runs, read a run and its log lines, resume by key, retry
 // a failed step, stop a run (the api twins of the hub routes, as in sdk-ts).
-// Workflows are in beta; bugs may occur. Path ids are positional arguments;
-// leave them out of req.
+// Workflows are in beta; bugs may occur. It also calls an installed
+// Marketplace function as the signed-in project user
+// (InvokeMarketplaceFunction). Path ids are positional arguments; leave them
+// out of req.
 type CodeModule struct{ t *transport.Transport }
 
 // Beta: GetCodeWorkflowWaitingRuns performs GET /{version}/code/workflows/runs (scope: project).
@@ -196,6 +198,29 @@ func (m *CodeModule) CancelCodeWorkflowRun(ctx context.Context, runId string, re
 	return m.t.Send(ctx, transport.Request{
 		Target:     transport.TargetAPI,
 		Path:       "/{version}/code/workflows/runs/{RunId}/cancel",
+		Method:     "POST",
+		PathParams: pathParams,
+		Body:       req,
+		Scope:      transport.ScopeProject,
+	}, out)
+}
+
+// InvokeMarketplaceFunction performs POST /{version}/code/marketplace/functions/{FunctionViewId}/invoke (scope: project).
+// Calls an installed Marketplace function by its func_… id as the signed-in
+// project user (one of their roles holds marketplace:execute on the function or
+// its connection) and answers in the same request:
+// dtos.InvokeMarketplaceFunctionResponse { isSuccess, output, vendorRequestId }.
+// Body: payload (the function's input). A built-in can limit how often one
+// user calls it: over the limit the call fails with a *errors.RateLimitError
+// (HTTP 429, Code CM-ERRORS-MARKETPLACE-055, RetryAfterSeconds from
+// Retry-After). The POST is never resent.
+func (m *CodeModule) InvokeMarketplaceFunction(ctx context.Context, functionViewId string, req map[string]any, out any) error {
+	pathParams := map[string]string{
+		"FunctionViewId": functionViewId,
+	}
+	return m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetAPI,
+		Path:       "/{version}/code/marketplace/functions/{FunctionViewId}/invoke",
 		Method:     "POST",
 		PathParams: pathParams,
 		Body:       req,
