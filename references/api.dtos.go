@@ -1989,6 +1989,8 @@ type EmailCampaignDto struct {
 	// @DataMember
 	AttachmentFileIds []string `json:"attachmentFileIds,omitempty"`
 	// @DataMember
+	TestOfIntegrationId *string `json:"testOfIntegrationId,omitempty"`
+	// @DataMember
 	TemplateIsSystem bool `json:"templateIsSystem,omitempty"`
 }
 
@@ -2012,6 +2014,8 @@ type EmailCampaignListProjection struct {
 	CreatedOn time.Time `json:"createdOn,omitempty"`
 	// @DataMember
 	Outcome *CampaignOutcomeDto `json:"outcome,omitempty"`
+	// @DataMember
+	TestOfIntegrationId *string `json:"testOfIntegrationId,omitempty"`
 }
 
 type CampaignBatchStatus string

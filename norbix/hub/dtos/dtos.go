@@ -3797,6 +3797,7 @@ type MarketplaceInstallFormDto struct {
 type MarketplaceParameterSpecDto struct {
 	Name             string                       `json:"name,omitempty"`
 	Location         MarketplaceParameterLocation `json:"location,omitempty"`
+	Argument         string                       `json:"argument,omitempty"`
 	ValueTemplate    string                       `json:"valueTemplate,omitempty"`
 	Label            string                       `json:"label,omitempty"`
 	Description      string                       `json:"description,omitempty"`
@@ -7973,20 +7974,22 @@ type EmailCampaignDto struct {
 	Template                *EmailTemplateDto                 `json:"template,omitempty"`
 	ValidationIntegrationId string                            `json:"validationIntegrationId,omitempty"`
 	AttachmentFileIds       []string                          `json:"attachmentFileIds,omitempty"`
+	TestOfIntegrationId     string                            `json:"testOfIntegrationId,omitempty"`
 	TemplateIsSystem        bool                              `json:"templateIsSystem"`
 }
 
 // EmailCampaignListProjection DTO.
 type EmailCampaignListProjection struct {
-	ViewId        string              `json:"viewId,omitempty"`
-	TemplateName  string              `json:"templateName,omitempty"`
-	TemplateId    string              `json:"templateId,omitempty"`
-	IntegrationId string              `json:"integrationId,omitempty"`
-	Language      string              `json:"language,omitempty"`
-	Strategy      string              `json:"strategy,omitempty"`
-	LatestStatus  CampaignStatus      `json:"latestStatus,omitempty"`
-	CreatedOn     string              `json:"createdOn,omitempty"`
-	Outcome       *CampaignOutcomeDto `json:"outcome,omitempty"`
+	ViewId              string              `json:"viewId,omitempty"`
+	TemplateName        string              `json:"templateName,omitempty"`
+	TemplateId          string              `json:"templateId,omitempty"`
+	IntegrationId       string              `json:"integrationId,omitempty"`
+	Language            string              `json:"language,omitempty"`
+	Strategy            string              `json:"strategy,omitempty"`
+	LatestStatus        CampaignStatus      `json:"latestStatus,omitempty"`
+	CreatedOn           string              `json:"createdOn,omitempty"`
+	Outcome             *CampaignOutcomeDto `json:"outcome,omitempty"`
+	TestOfIntegrationId string              `json:"testOfIntegrationId,omitempty"`
 }
 
 // BatchStatusChangeEntryDto DTO.
@@ -9447,7 +9450,8 @@ type GetEmailIntegrationsResponse struct {
 // TestEmailIntegrationResponse DTO.
 type TestEmailIntegrationResponse struct {
 	ResponseBase
-	Items []*IntegrationTestResultItemDto `json:"items,omitempty"`
+	Items      []*IntegrationTestResultItemDto `json:"items,omitempty"`
+	CampaignId string                          `json:"campaignId,omitempty"`
 }
 
 // GetEmailFooterResponse DTO.
