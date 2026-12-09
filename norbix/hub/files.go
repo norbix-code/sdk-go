@@ -77,6 +77,24 @@ func (m *FilesModule) GetFileById(ctx context.Context, req map[string]any, out a
 	}, out)
 }
 
+// GetFileCopies performs GET /{version}/files/item/by-id/copies (scope: project).
+//
+// It lists the copies Norbix made of the file "id" in "filesIntegrationId"
+// — the resized pictures of images.resize — each with its file id, path,
+// size and which copy it is (dtos.GetFileCopiesResponse: "copies", each a
+// dtos.FileCopyDto with "file" and "variant", e.g. "medium"). Read-only:
+// deleting the file deletes its copies.
+func (m *FilesModule) GetFileCopies(ctx context.Context, req map[string]any, out any) error {
+	return m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetHub,
+		Path:       "/{version}/files/item/by-id/copies",
+		Method:     "GET",
+		PathParams: nil,
+		Body:       req,
+		Scope:      transport.ScopeProject,
+	}, out)
+}
+
 // DeleteFilesTrigger performs DELETE /{version}/files/triggers/{triggerId} (scope: project).
 func (m *FilesModule) DeleteFilesTrigger(ctx context.Context, triggerId string, req map[string]any, out any) error {
 	pathParams := map[string]string{

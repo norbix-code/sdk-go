@@ -449,6 +449,11 @@ const (
 )
 
 // @DataContract
+type FileCopyDto struct {
+	File    FileResourceRefDto `json:"file"`
+	Variant string             `json:"variant"`
+}
+
 type FileResourceRefDto struct {
 	// @DataMember(Order=1)
 	Resource FileResourceDto `json:"resource"`
@@ -2833,6 +2838,11 @@ type FindOneResponse struct {
 	Result *interface{} `json:"result,omitempty"`
 }
 
+type GetFileCopiesResponse struct {
+	ResponseBase
+	Copies []FileCopyDto `json:"copies"`
+}
+
 type GetFileByIdResponse struct {
 	ResponseBase
 	File      *FileResourceRefDto `json:"file,omitempty"`
@@ -5074,6 +5084,21 @@ type DownloadFileApiRequest struct {
 
 func (DownloadFileApiRequest) CreateResponse() (r []byte) { return }
 func (DownloadFileApiRequest) HttpMethod() string         { return "GET" }
+
+/** @description Files */
+// @Route("/{version}/files/{filesIntegrationId}/by-id/{id}/copies", "GET")
+// @Api(Description="Files")
+// @DataContract
+type GetFileCopiesRequest struct {
+	CodeMashRequestBase
+	// @DataMember
+	FilesIntegrationId string `json:"filesIntegrationId"`
+	// @DataMember
+	Id string `json:"id"`
+}
+
+func (GetFileCopiesRequest) CreateResponse() (r GetFileCopiesResponse) { return }
+func (GetFileCopiesRequest) HttpMethod() string                        { return "GET" }
 
 /** @description Files */
 // @Route("/{version}/files/{filesIntegrationId}/by-id/{id}", "GET")

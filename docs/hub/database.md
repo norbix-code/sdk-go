@@ -177,6 +177,11 @@ File ids stored in a record can be turned into the file's name and path
 with `client.API.Files.GetFileById(ctx, filesIntegrationID, id, nil, &out)`
 or `client.Hub.Files.GetFileById(ctx, map[string]any{"filesIntegrationId":
 …, "id": …}, &out)` (`dtos.GetFileByIdResponse`).
+The resized copies of a picture (`images.resize`) are listed with
+`client.API.Files.GetFileCopies(ctx, filesIntegrationID, id, nil, &out)` or
+`client.Hub.Files.GetFileCopies(ctx, map[string]any{"filesIntegrationId":
+…, "id": …}, &out)` (`dtos.GetFileCopiesResponse`: `Copies`, each with
+`File` and `Variant`).
 
 ## Errors to expect
 

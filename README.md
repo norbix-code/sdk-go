@@ -631,6 +631,12 @@ token, err := client.API.Membership.SignInWithIdToken(ctx, "apple", api.IDTokenS
   `c.Hub.Files.GetFileById(ctx, map[string]any{"filesIntegrationId": …, "id": …}, &out)`
   read a file by the id a listing returned (`nbfl_…`) — the id a record's
   file field stores. Same response as `GetFileInfo` / `GetFile`.
+- `c.API.Files.GetFileCopies(ctx, filesIntegrationID, id, nil, &out)` and
+  `c.Hub.Files.GetFileCopies(ctx, map[string]any{"filesIntegrationId": …, "id": …}, &out)`
+  list the copies Norbix made of a picture (the resized pictures of
+  `images.resize`): `dtos.GetFileCopiesResponse.Copies`, each a
+  `dtos.FileCopyDto` with `File` (id, path, size) and `Variant`
+  (e.g. `"medium"`). Read-only.
 - Record validation refusals now carry one code per keyword
   (`CM-ERRORS-DATABASE-039` … `-056`); see
   [docs/hub/database.md](docs/hub/database.md#errors-to-expect).

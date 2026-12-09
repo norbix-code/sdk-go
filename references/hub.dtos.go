@@ -1574,6 +1574,11 @@ type FileResourceDto struct {
 }
 
 // @DataContract
+type FileCopyDto struct {
+	File    FileResourceRefDto `json:"file"`
+	Variant string             `json:"variant"`
+}
+
 type FileResourceRefDto struct {
 	// @DataMember(Order=1)
 	Resource FileResourceDto `json:"resource"`
@@ -11386,6 +11391,11 @@ type TestFilesIntegrationResponse struct {
 	Items *IReadOnlyList[IntegrationTestResultItemDto] `json:"items,omitempty"`
 }
 
+type GetFileCopiesResponse struct {
+	ResponseBase
+	Copies []FileCopyDto `json:"copies"`
+}
+
 type GetFileByIdResponse struct {
 	ResponseBase
 	File      *FileResourceRefDto `json:"file,omitempty"`
@@ -17393,6 +17403,20 @@ type TestFilesIntegration struct {
 
 func (TestFilesIntegration) CreateResponse() (r TestFilesIntegrationResponse) { return }
 func (TestFilesIntegration) HttpMethod() string                               { return "POST" }
+
+// @Route("/{version}/files/item/by-id/copies", "GET")
+type GetFileCopies struct {
+	CodeMashRequestBase
+	/** @description The files integration id the file is in, from get_files_integrations. */
+	// @ApiMember(Description="The files integration id the file is in, from get_files_integrations.", IsRequired=true)
+	FilesIntegrationId string `json:"filesIntegrationId"`
+	/** @description The file id — nbfl_… as the Files endpoints return it, or its bare UUID. */
+	// @ApiMember(Description="The file id — nbfl_… as the Files endpoints return it, or its bare UUID.", IsRequired=true)
+	Id string `json:"id"`
+}
+
+func (GetFileCopies) CreateResponse() (r GetFileCopiesResponse) { return }
+func (GetFileCopies) HttpMethod() string                        { return "GET" }
 
 // @Route("/{version}/files/item/by-id", "GET")
 type GetFileById struct {

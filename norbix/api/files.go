@@ -122,6 +122,28 @@ func (m *FilesModule) GetFileById(ctx context.Context, filesIntegrationId string
 	}, out)
 }
 
+// GetFileCopies performs GET /{version}/files/{filesIntegrationId}/by-id/{id}/copies (scope: project).
+//
+// It lists the copies Norbix made of a file — the resized pictures of
+// images.resize — each with its file id, path, size and which copy it is
+// (dtos.GetFileCopiesResponse: "copies", each a dtos.FileCopyDto with
+// "file" and "variant", e.g. "medium"). Read-only: deleting the file
+// deletes its copies.
+func (m *FilesModule) GetFileCopies(ctx context.Context, filesIntegrationId string, id string, req map[string]any, out any) error {
+	pathParams := map[string]string{
+		"filesIntegrationId": filesIntegrationId,
+		"id":                 id,
+	}
+	return m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetAPI,
+		Path:       "/{version}/files/{filesIntegrationId}/by-id/{id}/copies",
+		Method:     "GET",
+		PathParams: pathParams,
+		Body:       req,
+		Scope:      transport.ScopeProject,
+	}, out)
+}
+
 // GetSignedUrl performs GET /{version}/files/{filesIntegrationId}/sign (scope: project).
 func (m *FilesModule) GetSignedUrl(ctx context.Context, filesIntegrationId string, req map[string]any, out any) error {
 	pathParams := map[string]string{
