@@ -132,7 +132,8 @@ func (m *SchedulerModule) GetSchedulerTasks(ctx context.Context, req map[string]
 // generated task bodies — dtos.EmailCampaignSchedulerTaskRequest ("EmailCampaign"),
 // SmsCampaign…, PushCampaign…, dtos.CodeFunctionSchedulerTaskRequest
 // ("CodeFunctionalCall": functionRef, invocationType, config, mappedTokens),
-// dtos.WorkflowSchedulerTaskRequest ("WorkflowCall": workflowRef, payload) — or
+// dtos.WorkflowSchedulerTaskRequest ("WorkflowCall": workflowRef, payload),
+// dtos.WebhookSchedulerTaskRequest ("WebhookCall": destinationId, payload) — or
 // the same shape as a map. See docs/hub/scheduler.md for a full example.
 func (m *SchedulerModule) SaveSchedulerTask(ctx context.Context, req map[string]any, out any) error {
 	return m.t.Send(ctx, transport.Request{

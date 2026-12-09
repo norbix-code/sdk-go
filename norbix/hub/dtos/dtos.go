@@ -4262,6 +4262,14 @@ type WorkflowSchedulerTaskRequest struct {
 	Payload     map[string]string `json:"payload,omitempty"`
 }
 
+// WebhookSchedulerTaskRequest DTO.
+type WebhookSchedulerTaskRequest struct {
+	SchedulerTaskRequest
+	Type          SchedulerTaskType `json:"type,omitempty"`
+	DestinationId string            `json:"destinationId,omitempty"`
+	Payload       map[string]string `json:"payload,omitempty"`
+}
+
 // AwsCloudWatchLoggingIntegrationRequest DTO.
 type AwsCloudWatchLoggingIntegrationRequest struct {
 	LoggingIntegrationRequest
@@ -7794,16 +7802,32 @@ type SchedulerTaskListProjection struct {
 
 // SchedulerTaskRunDto DTO.
 type SchedulerTaskRunDto struct {
-	LogId                      string                  `json:"logId,omitempty"`
-	AtUtc                      string                  `json:"atUtc,omitempty"`
-	AtUnix                     float64                 `json:"atUnix,omitempty"`
-	Outcome                    SchedulerTaskRunOutcome `json:"outcome,omitempty"`
-	Reason                     string                  `json:"reason,omitempty"`
-	Detail                     string                  `json:"detail,omitempty"`
-	CorrelationId              string                  `json:"correlationId,omitempty"`
-	ExecutionIdentityId        string                  `json:"executionIdentityId,omitempty"`
-	ExecutionIdentityName      string                  `json:"executionIdentityName,omitempty"`
-	ExecutionIdentityIsDefault bool                    `json:"executionIdentityIsDefault"`
+	LogId                      string                     `json:"logId,omitempty"`
+	AtUtc                      string                     `json:"atUtc,omitempty"`
+	AtUnix                     float64                    `json:"atUnix,omitempty"`
+	Outcome                    SchedulerTaskRunOutcome    `json:"outcome,omitempty"`
+	Reason                     string                     `json:"reason,omitempty"`
+	Detail                     string                     `json:"detail,omitempty"`
+	CorrelationId              string                     `json:"correlationId,omitempty"`
+	ExecutionIdentityId        string                     `json:"executionIdentityId,omitempty"`
+	ExecutionIdentityName      string                     `json:"executionIdentityName,omitempty"`
+	ExecutionIdentityIsDefault bool                       `json:"executionIdentityIsDefault"`
+	Answer                     *SchedulerTaskRunAnswerDto `json:"answer,omitempty"`
+}
+
+// SchedulerTaskRunAnswerDto DTO.
+type SchedulerTaskRunAnswerDto struct {
+	DestinationId string   `json:"destinationId,omitempty"`
+	StatusCode    *float64 `json:"statusCode,omitempty"`
+	Body          string   `json:"body,omitempty"`
+	Detail        string   `json:"detail,omitempty"`
+	Try           float64  `json:"try,omitempty"`
+	Delivered     bool     `json:"delivered"`
+	Final         bool     `json:"final"`
+	NextTryAtUnix *float64 `json:"nextTryAtUnix,omitempty"`
+	DurationMs    *float64 `json:"durationMs,omitempty"`
+	AtUtc         string   `json:"atUtc,omitempty"`
+	AtUnix        float64  `json:"atUnix,omitempty"`
 }
 
 // ResolvedResourceEntry DTO.
