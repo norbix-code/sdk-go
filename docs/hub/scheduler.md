@@ -45,9 +45,9 @@ if err := client.Hub.Scheduler.EnableScheduler(ctx, nil, nil); err != nil {
 
 The gateway runs `EmailCampaign`, `SmsCampaign`, `PushCampaign`,
 `CodeFunctionalCall` (call a cloud function), `MarketplaceFunctionCall` and
-`WorkflowCall` (start a workflow) tasks; `WebhookCall` exists in the type but
-the gateway refuses it on save. The Code and Workflow bodies are below the
-email example.
+`WorkflowCall` (start a workflow) and `WebhookCall` (call one of the
+project's webhook destinations) tasks. The Code, Workflow and Webhook bodies
+are below the email example.
 
 The request:
 
@@ -58,7 +58,7 @@ The request:
 | `cron` | yes | exactly **5 fields** (minute hour day-of-month month day-of-week), evaluated in **UTC** — `0 9 * * 1` is every Monday 09:00 UTC |
 | `isEnabled` | yes | start enabled or not |
 | `stopOnError` | yes | disable the task after a failed run |
-| `task` | yes | what to run — `dtos.EmailCampaignSchedulerTaskRequest`, `dtos.CodeFunctionSchedulerTaskRequest`, `dtos.WorkflowSchedulerTaskRequest`, … |
+| `task` | yes | what to run — `dtos.EmailCampaignSchedulerTaskRequest`, `dtos.CodeFunctionSchedulerTaskRequest`, `dtos.WorkflowSchedulerTaskRequest`, `dtos.WebhookSchedulerTaskRequest`, … |
 | `taskId` | on update | the `tsk_…` id to update; leave it out to create |
 | `description` | no | notes |
 
@@ -163,6 +163,24 @@ fills the run's `@Model.Request.*` values (strings only). The run acts as the
 workflow's own execution identity; the initiator needs `code:execute` on the
 workflow.
 
+### Call a web address on a cron ("Webhook call")
+
+```go
+"task": dtos.WebhookSchedulerTaskRequest{
+	Type:          dtos.SchedulerTaskTypeWebhookCall,
+	DestinationId: "whd_7Hq2mZ9vXc4LpR8wT1yK3n",
+	Payload:       map[string]string{"job": "cleanup"},
+},
+```
+
+goes on the wire as `"task": {"type": "WebhookCall", "destinationId":
+"whd_7Hq2mZ9vXc4LpR8wT1yK3n", "payload": {"job": "cleanup"}}`. `DestinationId`
+(required) is one of the project's webhook destinations (`whd_…`); it does not
+need to subscribe to an event. Each fire POSTs the normal signed Norbix webhook
+envelope (event `scheduler.task.fired`, `Payload` as `data.payload`), retried
+5 times over about 40 minutes. The receiver's answer shows on the task's runs
+(`Answer`, below).
+
 ## Read tasks
 
 ```go
@@ -185,6 +203,13 @@ var runs dtos.GetSchedulerTaskRunsResponse
 err := client.Hub.Scheduler.GetSchedulerTaskRuns(ctx, "tsk_123", map[string]any{"take": 20}, &runs)
 // runs.Runs, newest first: Outcome "Fired" | "Failed" | "Skipped", Reason on a failed or skipped run.
 ```
+
+A `WebhookCall` run carries `Answer` (`dtos.SchedulerTaskRunAnswerDto`): what
+the receiver answered on the latest try — `DestinationId`, `StatusCode` (nil
+when it did not answer), `Body` (first 500 characters), `Detail`, `Try` (1–5),
+`Delivered` (2xx), `Final` (no further try), `NextTryAtUnix`, `DurationMs`,
+`AtUtc` / `AtUnix`. A call given up turns the run to `Failed` with `Reason`
+`webhook-refused` (a 4xx) or `webhook-not-delivered`.
 
 ## Pause, resume, delete
 

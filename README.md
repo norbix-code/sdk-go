@@ -1455,7 +1455,7 @@ and `client.Hub.Ai` (`GetEmbeddingIntegrations`,
   and clean the log list, log settings, log integrations (MongoDB, Datadog, AWS
   CloudWatch, …) — test an integration after saving it: nothing is delivered
   until its last test passed
-- [Scheduler](docs/hub/scheduler.md) — cron tasks (email / SMS / push campaigns, Code calls, workflow starts), run history, module enable / disable (PUT)
+- [Scheduler](docs/hub/scheduler.md) — cron tasks (email / SMS / push campaigns, Code calls, workflow starts, webhook calls), run history, module enable / disable (PUT)
 
 ## Package layout
 
