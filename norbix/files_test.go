@@ -154,6 +154,25 @@ func TestHubGetFileById(t *testing.T) {
 	}
 }
 
+func TestHubGetFileCopies(t *testing.T) {
+	c, got := newFilesClient(t, `{"copies":[{"file":{"path":"photos/cat_medium.jpg","isPublic":false},"variant":"medium"},{"file":{"path":"photos/cat_300x150.jpg","isPublic":true},"variant":"300x150"}]}`)
+	var out hubdtos.GetFileCopiesResponse
+	err := c.Hub.Files.GetFileCopies(context.Background(), map[string]any{
+		"filesIntegrationId": filesIntegrationID,
+		"id":                 "nbfl_0f1e2d3c",
+	}, &out)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	expectCall(t, got, http.MethodGet, "/v2/files/item/by-id/copies")
+	if got.query != "filesIntegrationId="+filesIntegrationID+"&id=nbfl_0f1e2d3c" {
+		t.Errorf("query: got %q", got.query)
+	}
+	if len(out.Copies) != 2 || out.Copies[0].File == nil || out.Copies[0].File.Path != "photos/cat_medium.jpg" || out.Copies[0].Variant != "medium" || out.Copies[1].Variant != "300x150" || !out.Copies[1].File.IsPublic {
+		t.Errorf("decoded response: %+v", out)
+	}
+}
+
 // ---- hub: integrations ------------------------------------------------------
 
 func TestHubGetFilesIntegrations(t *testing.T) {
@@ -301,6 +320,22 @@ func TestAPIGetFileById(t *testing.T) {
 		t.Errorf("query: got %q want none", got.query)
 	}
 	if out.File == nil || out.File.Path != "invoices/invoice.pdf" || (out.IsPublic != nil && *out.IsPublic) {
+		t.Errorf("decoded response: %+v", out)
+	}
+}
+
+func TestAPIGetFileCopies(t *testing.T) {
+	c, got := newFilesClient(t, `{"copies":[{"file":{"path":"photos/cat_medium.jpg","isPublic":false},"variant":"medium"}]}`)
+	var out dtos.GetFileCopiesResponse
+	err := c.API.Files.GetFileCopies(context.Background(), filesIntegrationID, "nbfl_0f1e2d3c", nil, &out)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	expectCall(t, got, http.MethodGet, "/v2/files/"+filesIntegrationID+"/by-id/nbfl_0f1e2d3c/copies")
+	if got.query != "" {
+		t.Errorf("query: got %q want none", got.query)
+	}
+	if len(out.Copies) != 1 || out.Copies[0].File == nil || out.Copies[0].File.Path != "photos/cat_medium.jpg" || out.Copies[0].Variant != "medium" {
 		t.Errorf("decoded response: %+v", out)
 	}
 }

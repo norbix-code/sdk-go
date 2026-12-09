@@ -2292,6 +2292,12 @@ type FileResourceDto struct {
 	Checksum         *FileChecksumDto `json:"checksum,omitempty"`
 }
 
+// FileCopyDto DTO.
+type FileCopyDto struct {
+	File    *FileResourceRefDto `json:"file,omitempty"`
+	Variant string              `json:"variant,omitempty"`
+}
+
 // FileResourceRefDto DTO.
 type FileResourceRefDto struct {
 	Resource      *FileResourceDto `json:"resource,omitempty"`
@@ -9375,6 +9381,12 @@ type TestFilesIntegrationResponse struct {
 	Items []*IntegrationTestResultItemDto `json:"items,omitempty"`
 }
 
+// GetFileCopiesResponse DTO.
+type GetFileCopiesResponse struct {
+	ResponseBase
+	Copies []*FileCopyDto `json:"copies,omitempty"`
+}
+
 // GetFileByIdResponse DTO.
 type GetFileByIdResponse struct {
 	ResponseBase
@@ -13125,6 +13137,13 @@ type SetFilesIntegrationAsDefaultRequest struct {
 type TestFilesIntegration struct {
 	CodeMashRequestBase
 	IntegrationId string `json:"integrationId,omitempty"`
+}
+
+// GetFileCopies DTO.
+type GetFileCopies struct {
+	CodeMashRequestBase
+	FilesIntegrationId string `json:"filesIntegrationId,omitempty"`
+	Id                 string `json:"id,omitempty"`
 }
 
 // GetFileById DTO.
