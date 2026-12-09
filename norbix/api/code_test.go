@@ -3,22 +3,27 @@ package api
 import (
 	"context"
 	"encoding/json"
+	stderrors "errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/norbix-code/sdk-go/v2/norbix/api/dtos"
+	norbixerr "github.com/norbix-code/sdk-go/v2/norbix/errors"
 	"github.com/norbix-code/sdk-go/v2/norbix/internal/transport"
 )
 
 // The eleven workflow (beta) routes on the API (gateway campaign
 // audit/workflows, docs/architecture/Code.Workflows.md §7, item
 // gw-wait-notify; the run routes since the Code + Scheduler coverage
-// campaign, as in sdk-ts) and the module method that calls each one. Each case
+// campaign, as in sdk-ts), the Marketplace function invoke (Code.Marketplace.md
+// §8, as in sdk-ts 4.90.0) and the module method that calls each one. Each case
 // asserts the verb, the fully-resolved path (version substituted, ids
 // filled), the query string and the JSON body. The hub base URL is invalid,
 // so a route sent to the wrong host fails here.
@@ -29,6 +34,7 @@ const (
 	testAPIWorkflowID    = "wf_3kQ9mZ2vXc8LpR4wT7yH1n"
 	testAPIWorkflowRunID = "wfr_4hT2b9QkLm3XcT1yRfGh7a"
 	testAPIResumeToken   = "signed.resume.token"
+	testAPIFunctionID    = "func_4hT2b9QkLm3XcT1yRfGh7a"
 )
 
 type apiCodeCase struct {
@@ -46,6 +52,7 @@ func apiCodeCases() []apiCodeCase {
 	byKey := map[string]any{"key": "order-ord_1", "decision": "rejected"}
 	retry := map[string]any{"stepId": "charge"}
 	cancel := map[string]any{"reason": "duplicate order"}
+	marketplace := map[string]any{"payload": map[string]any{"text": "house", "target": "lt"}}
 	return []apiCodeCase{
 		{"GetCodeWorkflowWaitingRuns", http.MethodGet, "/v2/code/workflows/runs",
 			url.Values{"assignee": {"me"}, "pageSize": {"20"}, "waitingKind": {"approval"}}, nil,
@@ -98,6 +105,10 @@ func apiCodeCases() []apiCodeCase {
 		{"CancelCodeWorkflowRun", http.MethodPost, "/v2/code/workflows/runs/" + testAPIWorkflowRunID + "/cancel", nil, cancel,
 			func(ctx context.Context, m *CodeModule) error {
 				return m.CancelCodeWorkflowRun(ctx, testAPIWorkflowRunID, cancel, nil)
+			}},
+		{"InvokeMarketplaceFunction", http.MethodPost, "/v2/code/marketplace/functions/" + testAPIFunctionID + "/invoke", nil, marketplace,
+			func(ctx context.Context, m *CodeModule) error {
+				return m.InvokeMarketplaceFunction(ctx, testAPIFunctionID, marketplace, nil)
 			}},
 	}
 }
@@ -208,7 +219,7 @@ func TestAPICodeWorkflowInboxNeedsSignIn(t *testing.T) {
 func TestAPICodeSurfaceSize(t *testing.T) {
 	// One case per route; a name with a space is an extra case for a query
 	// option of a route already counted (workflowVersion).
-	const want = 11
+	const want = 12
 	got := 0
 	for _, c := range apiCodeCases() {
 		if !strings.Contains(c.name, " ") {
@@ -220,5 +231,52 @@ func TestAPICodeSurfaceSize(t *testing.T) {
 	}
 	if got := reflect.TypeOf(&CodeModule{}).NumMethod(); got != want {
 		t.Errorf("api CodeModule method count: got %d want %d", got, want)
+	}
+}
+
+// One user is over a built-in's per-user limit: the gateway answers 429
+// CM-ERRORS-MARKETPLACE-055 with Retry-After. The SDK hands back a
+// RateLimitError carrying the code, the message and the seconds, after one
+// request — a POST is not resent, so the call is not paid twice.
+func TestAPICodeInvokeMarketplaceFunctionOverAUsersLimit(t *testing.T) {
+	const limit = "One user may call this function 30 times a minute, and that is used up. Try again in 41 seconds."
+	var calls int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Retry-After", "41")
+		w.WriteHeader(http.StatusTooManyRequests)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"isSuccess": false,
+			"output":    map[string]any{"reason": "limit", "message": limit},
+			"responseStatus": map[string]any{
+				"errorCode": "CM-ERRORS-MARKETPLACE-055",
+				"message":   limit,
+				"errors": []any{map[string]any{
+					"errorCode": "CM-ERRORS-MARKETPLACE-055",
+					"message":   limit,
+					"context":   map[string]any{"Limit": "perMinute", "Max": "30"},
+				}},
+			},
+		})
+	}))
+	defer srv.Close()
+
+	var out dtos.InvokeMarketplaceFunctionResponse
+	err := newAPICodeTestModule(srv.URL, "key_1").InvokeMarketplaceFunction(context.Background(), testAPIFunctionID,
+		map[string]any{"payload": map[string]any{"text": "house", "target": "lt"}}, &out)
+
+	var rl *norbixerr.RateLimitError
+	if !stderrors.As(err, &rl) {
+		t.Fatalf("error: got %T %v, want *errors.RateLimitError", err, err)
+	}
+	if rl.Base.Status != http.StatusTooManyRequests || rl.Base.Code != "CM-ERRORS-MARKETPLACE-055" || rl.Base.Message != limit {
+		t.Errorf("error: got status %d code %q message %q", rl.Base.Status, rl.Base.Code, rl.Base.Message)
+	}
+	if got := rl.RetryAfterSeconds(); got == nil || *got != 41 {
+		t.Errorf("RetryAfterSeconds(): got %v want 41", got)
+	}
+	if n := atomic.LoadInt32(&calls); n != 1 {
+		t.Errorf("calls: got %d want 1 (a POST is not resent)", n)
 	}
 }
