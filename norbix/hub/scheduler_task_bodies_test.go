@@ -11,10 +11,11 @@ import (
 	"github.com/norbix-code/sdk-go/v2/norbix/hub/dtos"
 )
 
-// The "Code call" and "Workflow call" task bodies, built from the generated
-// dtos, reach the wire under "task" with the discriminator the gateway's
-// SchedulerTaskRequestJsonConverter reads (CodeFunctionalCall, WorkflowCall)
-// and the fields of Hub.Scheduler/Tasks/Save.Code.cs and Save.Workflow.cs.
+// The "Code call", "Workflow call" and "Webhook call" task bodies, built from
+// the generated dtos, reach the wire under "task" with the discriminator the
+// gateway's SchedulerTaskRequestJsonConverter reads (CodeFunctionalCall,
+// WorkflowCall, WebhookCall) and the fields of Hub.Scheduler/Tasks/Save.Code.cs,
+// Save.Workflow.cs and Save.Webhook.cs.
 // Twins: sdk-ts tests/hub/scheduler-task-bodies.test.ts, sdk-python
 // test_save_scheduler_task_sends_code_and_workflow_tasks.
 func TestSaveSchedulerTaskSendsCodeAndWorkflowTasks(t *testing.T) {
@@ -34,6 +35,11 @@ func TestSaveSchedulerTaskSendsCodeAndWorkflowTasks(t *testing.T) {
 			WorkflowRef: "wf_3kQ9mZ2vXc8LpR4wT7yH1n",
 			Payload:     map[string]string{"source": "go"},
 		}, `{"payload":{"source":"go"},"type":"WorkflowCall","workflowRef":"wf_3kQ9mZ2vXc8LpR4wT7yH1n"}`},
+		{"WebhookCall", dtos.WebhookSchedulerTaskRequest{
+			Type:          dtos.SchedulerTaskTypeWebhookCall,
+			DestinationId: "whd_7Hq2mZ9vXc4LpR8wT1yK3n",
+			Payload:       map[string]string{"job": "cleanup"},
+		}, `{"destinationId":"whd_7Hq2mZ9vXc4LpR8wT1yK3n","payload":{"job":"cleanup"},"type":"WebhookCall"}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
