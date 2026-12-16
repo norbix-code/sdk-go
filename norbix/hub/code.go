@@ -631,6 +631,7 @@ func (m *CodeModule) SetMarketplaceIntegrationTokenMappings(ctx context.Context,
 }
 
 // GetMarketplaceFunctionCatalog performs GET /{version}/code/marketplace/integrations/{IntegrationViewId}/catalog (scope: project).
+// Query: pageSize?, startingAfter?, prefix? (paging of a Composio connection's tools); the answer carries hasMore.
 func (m *CodeModule) GetMarketplaceFunctionCatalog(ctx context.Context, integrationViewId string, req map[string]any, out any) error {
 	pathParams := map[string]string{
 		"IntegrationViewId": integrationViewId,
@@ -650,6 +651,35 @@ func (m *CodeModule) GetMarketplaceFunctionRuns(ctx context.Context, req map[str
 	return m.t.Send(ctx, transport.Request{
 		Target:     transport.TargetHub,
 		Path:       "/{version}/code/marketplace/functions/runs",
+		Method:     "GET",
+		PathParams: nil,
+		Body:       req,
+		Scope:      transport.ScopeProject,
+	}, out)
+}
+
+// GetMarketplaceCategories performs GET /{version}/code/marketplace/categories (scope: project).
+// It returns the capability categories with the number of listings this host shows in each,
+// and totalListings (dtos.GetMarketplaceCategoriesResponse). Route 31, campaign feat/composio.
+func (m *CodeModule) GetMarketplaceCategories(ctx context.Context, req map[string]any, out any) error {
+	return m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetHub,
+		Path:       "/{version}/code/marketplace/categories",
+		Method:     "GET",
+		PathParams: nil,
+		Body:       req,
+		Scope:      transport.ScopeProject,
+	}, out)
+}
+
+// DiscoverMarketplace performs GET /{version}/code/marketplace/discover (scope: project).
+// Query: exactly one of category / vendor, pageSize?, startingAfter? (the token of the last answer).
+// It answers ready, onConnection and notConnected listings over Norbix, MCP and Composio, plus
+// hasMore and startingAfter (dtos.DiscoverMarketplaceResponse). Route 32, campaign feat/composio.
+func (m *CodeModule) DiscoverMarketplace(ctx context.Context, req map[string]any, out any) error {
+	return m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetHub,
+		Path:       "/{version}/code/marketplace/discover",
 		Method:     "GET",
 		PathParams: nil,
 		Body:       req,
