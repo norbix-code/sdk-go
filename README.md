@@ -1255,7 +1255,7 @@ optional `composioIntegrationName`, or reuse a Code integration with provider
 ```go
 var id dtos.IdResponse
 err := client.Hub.Code.SaveMarketplaceIntegration(ctx, map[string]any{
-	"listingViewId":           "ml_composio_gmail_v1",
+	"integration":             map[string]any{"listingViewId": "ml_composio_gmail_v1"},
 	"composioApiKey":          os.Getenv("COMPOSIO_API_KEY"),
 	"composioIntegrationName": "Composio",
 }, &id)
