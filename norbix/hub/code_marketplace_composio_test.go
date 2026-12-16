@@ -66,11 +66,20 @@ func TestMarketplaceFunctionCatalogSendsPaging(t *testing.T) {
 func TestSaveMarketplaceIntegrationCarriesTheComposioKey(t *testing.T) {
 	_, b := captureCodeCall(t, func(m *CodeModule) error {
 		return m.SaveMarketplaceIntegration(context.Background(), map[string]any{
-			"listingViewId":           "ml_composio_gmail_v1",
+			"integration":             map[string]any{"listingViewId": "ml_composio_gmail_v1"},
 			"composioApiKey":          "placeholder-not-a-key",
 			"composioIntegrationName": "Composio",
 		}, nil)
 	})
+	// The gateway reads the listing from SaveMarketplaceIntegration.Integration (a MarketplaceIntegrationDto);
+	// the Composio key fields sit next to it at the top level.
+	integration, ok := b["integration"].(map[string]any)
+	if !ok || integration["listingViewId"] != "ml_composio_gmail_v1" {
+		t.Errorf("integration.listingViewId: got %v", b["integration"])
+	}
+	if _, flat := b["listingViewId"]; flat {
+		t.Errorf("listingViewId must not be at the top level of the body: %v", b)
+	}
 	if b["composioApiKey"] != "placeholder-not-a-key" || b["composioIntegrationName"] != "Composio" {
 		t.Errorf("body: got %v", b)
 	}
