@@ -679,12 +679,6 @@ type FileResourceDto struct {
 	Checksum         *FileChecksumDto `json:"checksum,omitempty"`
 }
 
-// FileCopyDto DTO.
-type FileCopyDto struct {
-	File    *FileResourceRefDto `json:"file,omitempty"`
-	Variant string              `json:"variant,omitempty"`
-}
-
 // FileResourceRefDto DTO.
 type FileResourceRefDto struct {
 	Resource      *FileResourceDto `json:"resource,omitempty"`
@@ -1198,6 +1192,12 @@ type SchemaListProjection struct {
 	MetaSchemaVersion float64  `json:"metaSchemaVersion,omitempty"`
 	Description       string   `json:"description,omitempty"`
 	Env               string   `json:"env,omitempty"`
+}
+
+// FileCopyDto DTO.
+type FileCopyDto struct {
+	File    *FileResourceRefDto `json:"file,omitempty"`
+	Variant string              `json:"variant,omitempty"`
 }
 
 // PublicFolderDto DTO.
@@ -2313,18 +2313,18 @@ type FindOneResponse struct {
 	Result any `json:"result,omitempty"`
 }
 
-// GetFileCopiesResponse DTO.
-type GetFileCopiesResponse struct {
-	ResponseBase
-	Copies []*FileCopyDto `json:"copies,omitempty"`
-}
-
 // GetFileByIdResponse DTO.
 type GetFileByIdResponse struct {
 	ResponseBase
 	File      *FileResourceRefDto `json:"file,omitempty"`
 	IsPublic  *bool               `json:"isPublic,omitempty"`
 	PublicUrl string              `json:"publicUrl,omitempty"`
+}
+
+// GetFileCopiesResponse DTO.
+type GetFileCopiesResponse struct {
+	ResponseBase
+	Copies []*FileCopyDto `json:"copies,omitempty"`
 }
 
 // GetFileInfoResponse DTO.
@@ -3600,15 +3600,15 @@ type DownloadFileApiRequest struct {
 	Path               string `json:"path,omitempty"`
 }
 
-// GetFileCopiesRequest DTO.
-type GetFileCopiesRequest struct {
+// GetFileByIdRequest DTO.
+type GetFileByIdRequest struct {
 	CodeMashRequestBase
 	FilesIntegrationId string `json:"filesIntegrationId,omitempty"`
 	Id                 string `json:"id,omitempty"`
 }
 
-// GetFileByIdRequest DTO.
-type GetFileByIdRequest struct {
+// GetFileCopiesRequest DTO.
+type GetFileCopiesRequest struct {
 	CodeMashRequestBase
 	FilesIntegrationId string `json:"filesIntegrationId,omitempty"`
 	Id                 string `json:"id,omitempty"`

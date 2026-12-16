@@ -324,6 +324,7 @@ const (
 	CodeProviderSupabaseEdge         CodeProvider = "SupabaseEdge"
 	CodeProviderModal                CodeProvider = "Modal"
 	CodeProviderFake                 CodeProvider = "Fake"
+	CodeProviderComposio             CodeProvider = "Composio"
 )
 
 // LlmProvider enum.
@@ -498,6 +499,7 @@ const (
 	MarketplaceTransportCode     MarketplaceTransport = "Code"
 	MarketplaceTransportInternal MarketplaceTransport = "Internal"
 	MarketplaceTransportSdk      MarketplaceTransport = "Sdk"
+	MarketplaceTransportComposio MarketplaceTransport = "Composio"
 )
 
 // MarketplaceCategory enum.
@@ -519,6 +521,15 @@ const (
 	MarketplaceCategoryFiles         MarketplaceCategory = "Files"
 	MarketplaceCategoryDatabase      MarketplaceCategory = "Database"
 	MarketplaceCategoryCalendar      MarketplaceCategory = "Calendar"
+)
+
+// MarketplaceListingSource enum.
+type MarketplaceListingSource string
+
+const (
+	MarketplaceListingSourceNorbix   MarketplaceListingSource = "Norbix"
+	MarketplaceListingSourceMcp      MarketplaceListingSource = "Mcp"
+	MarketplaceListingSourceComposio MarketplaceListingSource = "Composio"
 )
 
 // MarketplaceAvailability enum.
@@ -863,6 +874,33 @@ const (
 	AuthStatusSuspended         AuthStatus = "Suspended"
 	AuthStatusInActive          AuthStatus = "InActive"
 	AuthStatusBlocked           AuthStatus = "Blocked"
+)
+
+// MarketplaceDiscoveryState enum.
+type MarketplaceDiscoveryState string
+
+const (
+	MarketplaceDiscoveryStateReady        MarketplaceDiscoveryState = "Ready"
+	MarketplaceDiscoveryStateOnConnection MarketplaceDiscoveryState = "OnConnection"
+	MarketplaceDiscoveryStateNotConnected MarketplaceDiscoveryState = "NotConnected"
+)
+
+// MarketplaceDiscoveryNextStep enum.
+type MarketplaceDiscoveryNextStep string
+
+const (
+	MarketplaceDiscoveryNextStepInvoke      MarketplaceDiscoveryNextStep = "Invoke"
+	MarketplaceDiscoveryNextStepAddFunction MarketplaceDiscoveryNextStep = "AddFunction"
+	MarketplaceDiscoveryNextStepEnable      MarketplaceDiscoveryNextStep = "Enable"
+)
+
+// MarketplaceDiscoveryMissing enum.
+type MarketplaceDiscoveryMissing string
+
+const (
+	MarketplaceDiscoveryMissingComposioKey MarketplaceDiscoveryMissing = "ComposioKey"
+	MarketplaceDiscoveryMissingSignIn      MarketplaceDiscoveryMissing = "SignIn"
+	MarketplaceDiscoveryMissingValidation  MarketplaceDiscoveryMissing = "Validation"
 )
 
 // CodeFunctionQualifierKindDto enum.
@@ -2292,12 +2330,6 @@ type FileResourceDto struct {
 	Checksum         *FileChecksumDto `json:"checksum,omitempty"`
 }
 
-// FileCopyDto DTO.
-type FileCopyDto struct {
-	File    *FileResourceRefDto `json:"file,omitempty"`
-	Variant string              `json:"variant,omitempty"`
-}
-
 // FileResourceRefDto DTO.
 type FileResourceRefDto struct {
 	Resource      *FileResourceDto `json:"resource,omitempty"`
@@ -2864,6 +2896,11 @@ type GoogleCloudFunctionsCodeIntegrationDto struct {
 	PoolId              string        `json:"poolId,omitempty"`
 	ProviderId          string        `json:"providerId,omitempty"`
 	ServiceAccountEmail string        `json:"serviceAccountEmail,omitempty"`
+}
+
+// ComposioCodeIntegrationDto DTO.
+type ComposioCodeIntegrationDto struct {
+	CodeIntegrationDto
 }
 
 // PaymentsIntegrationConnectionDto DTO.
@@ -3728,17 +3765,18 @@ type MarketplaceValidationStepResultDto struct {
 // MarketplaceIntegrationDto DTO.
 type MarketplaceIntegrationDto struct {
 	IntegrationDto
-	ListingViewId       string                                `json:"listingViewId,omitempty"`
-	Transport           MarketplaceTransport                  `json:"transport,omitempty"`
-	Vendor              string                                `json:"vendor,omitempty"`
-	Category            MarketplaceCategory                   `json:"category,omitempty"`
-	Description         string                                `json:"description,omitempty"`
-	Config              map[string]string                     `json:"config,omitempty"`
-	LastValidationSteps []*MarketplaceValidationStepResultDto `json:"lastValidationSteps,omitempty"`
-	SignedIn            bool                                  `json:"signedIn"`
-	SignedInBy          string                                `json:"signedInBy,omitempty"`
-	SignedInAt          string                                `json:"signedInAt,omitempty"`
-	TokenExpiresAt      string                                `json:"tokenExpiresAt,omitempty"`
+	ListingViewId          string                                `json:"listingViewId,omitempty"`
+	Transport              MarketplaceTransport                  `json:"transport,omitempty"`
+	Vendor                 string                                `json:"vendor,omitempty"`
+	Category               MarketplaceCategory                   `json:"category,omitempty"`
+	Description            string                                `json:"description,omitempty"`
+	Config                 map[string]string                     `json:"config,omitempty"`
+	LastValidationSteps    []*MarketplaceValidationStepResultDto `json:"lastValidationSteps,omitempty"`
+	SignedIn               bool                                  `json:"signedIn"`
+	SignedInBy             string                                `json:"signedInBy,omitempty"`
+	SignedInAt             string                                `json:"signedInAt,omitempty"`
+	TokenExpiresAt         string                                `json:"tokenExpiresAt,omitempty"`
+	ComposioToolkitVersion string                                `json:"composioToolkitVersion,omitempty"`
 }
 
 // MarketplaceFunctionParameterDto DTO.
@@ -3762,6 +3800,13 @@ type MarketplaceFunctionDto struct {
 	Arguments         map[string]string                  `json:"arguments,omitempty"`
 	Inputs            []*MarketplaceFunctionParameterDto `json:"inputs,omitempty"`
 	MappedTokens      []*TokenMappingDto                 `json:"mappedTokens,omitempty"`
+}
+
+// MarketplaceListingSourceRefDto DTO.
+type MarketplaceListingSourceRefDto struct {
+	Toolkit    string   `json:"toolkit,omitempty"`
+	Version    string   `json:"version,omitempty"`
+	ToolsCount *float64 `json:"toolsCount,omitempty"`
 }
 
 // MarketplaceWorkflowReferenceDto DTO.
@@ -3804,6 +3849,7 @@ type MarketplaceParameterSpecDto struct {
 	Name             string                       `json:"name,omitempty"`
 	Location         MarketplaceParameterLocation `json:"location,omitempty"`
 	Argument         string                       `json:"argument,omitempty"`
+	BodyPath         string                       `json:"bodyPath,omitempty"`
 	ValueTemplate    string                       `json:"valueTemplate,omitempty"`
 	Label            string                       `json:"label,omitempty"`
 	Description      string                       `json:"description,omitempty"`
@@ -3837,6 +3883,7 @@ type MarketplaceFunctionDefinitionDto struct {
 	DisplayName          string                             `json:"displayName,omitempty"`
 	Description          string                             `json:"description,omitempty"`
 	Group                string                             `json:"group,omitempty"`
+	Sources              []string                           `json:"sources,omitempty"`
 	FormKind             MarketplaceFormKind                `json:"formKind,omitempty"`
 	Inputs               []*MarketplaceFunctionParameterDto `json:"inputs,omitempty"`
 	Parameters           []*MarketplaceFunctionParameterDto `json:"parameters,omitempty"`
@@ -3854,6 +3901,8 @@ type MarketplaceListingDto struct {
 	Vendor               string                              `json:"vendor,omitempty"`
 	Category             MarketplaceCategory                 `json:"category,omitempty"`
 	Transport            MarketplaceTransport                `json:"transport,omitempty"`
+	Source               MarketplaceListingSource            `json:"source,omitempty"`
+	SourceRef            *MarketplaceListingSourceRefDto     `json:"sourceRef,omitempty"`
 	Description          string                              `json:"description,omitempty"`
 	IconUrl              string                              `json:"iconUrl,omitempty"`
 	DocumentationUrl     string                              `json:"documentationUrl,omitempty"`
@@ -4240,6 +4289,13 @@ type FakeCodeIntegrationDto struct {
 type FakeCodeIntegrationRequest struct {
 	CodeIntegrationRequest
 	Provider CodeProvider `json:"provider,omitempty"`
+}
+
+// ComposioCodeIntegrationRequest DTO.
+type ComposioCodeIntegrationRequest struct {
+	CodeIntegrationRequest
+	Provider CodeProvider `json:"provider,omitempty"`
+	ApiKey   string       `json:"apiKey,omitempty"`
 }
 
 // CodeFunctionSchedulerTaskRequest DTO.
@@ -4776,6 +4832,21 @@ type SaveEmailTemplate struct {
 	Tags                 []string                      `json:"tags,omitempty"`
 	StaticAttachments    []*FileResourceRefDto         `json:"staticAttachments,omitempty"`
 	Translations         []*EmailMessageTranslationDto `json:"translations,omitempty"`
+}
+
+// TriggerPreviewEventDto DTO.
+type TriggerPreviewEventDto struct {
+	Type                 TriggerType `json:"type,omitempty"`
+	When                 string      `json:"when,omitempty"`
+	SubjectUserId        string      `json:"subjectUserId,omitempty"`
+	SubjectBeforeUserId  string      `json:"subjectBeforeUserId,omitempty"`
+	Collection           string      `json:"collection,omitempty"`
+	RecordId             string      `json:"recordId,omitempty"`
+	RecordBeforeId       string      `json:"recordBeforeId,omitempty"`
+	RecordIds            []string    `json:"recordIds,omitempty"`
+	FilesIntegrationId   string      `json:"filesIntegrationId,omitempty"`
+	FilePath             string      `json:"filePath,omitempty"`
+	PaymentsWebhookRunId string      `json:"paymentsWebhookRunId,omitempty"`
 }
 
 // TranslationDto DTO.
@@ -6658,6 +6729,12 @@ type KeylessIntegrationSetupTemplate struct {
 	Content  string `json:"content,omitempty"`
 }
 
+// FileCopyDto DTO.
+type FileCopyDto struct {
+	File    *FileResourceRefDto `json:"file,omitempty"`
+	Variant string              `json:"variant,omitempty"`
+}
+
 // NotificationModuleDependencyItemDto DTO.
 type NotificationModuleDependencyItemDto struct {
 	Name     string `json:"name,omitempty"`
@@ -6975,19 +7052,21 @@ type WorkflowSchemaDto struct {
 
 // MarketplaceListingProjection DTO.
 type MarketplaceListingProjection struct {
-	ViewId        string                  `json:"viewId,omitempty"`
-	Slug          string                  `json:"slug,omitempty"`
-	DisplayName   string                  `json:"displayName,omitempty"`
-	Vendor        string                  `json:"vendor,omitempty"`
-	Category      MarketplaceCategory     `json:"category,omitempty"`
-	Transport     MarketplaceTransport    `json:"transport,omitempty"`
-	IconUrl       string                  `json:"iconUrl,omitempty"`
-	IsOfficial    bool                    `json:"isOfficial"`
-	Tags          []string                `json:"tags,omitempty"`
-	FunctionCount float64                 `json:"functionCount,omitempty"`
-	Availability  MarketplaceAvailability `json:"availability,omitempty"`
-	Kind          MarketplaceListingKind  `json:"kind,omitempty"`
-	VideoUrl      string                  `json:"videoUrl,omitempty"`
+	ViewId        string                          `json:"viewId,omitempty"`
+	Slug          string                          `json:"slug,omitempty"`
+	DisplayName   string                          `json:"displayName,omitempty"`
+	Vendor        string                          `json:"vendor,omitempty"`
+	Category      MarketplaceCategory             `json:"category,omitempty"`
+	Transport     MarketplaceTransport            `json:"transport,omitempty"`
+	Source        MarketplaceListingSource        `json:"source,omitempty"`
+	SourceRef     *MarketplaceListingSourceRefDto `json:"sourceRef,omitempty"`
+	IconUrl       string                          `json:"iconUrl,omitempty"`
+	IsOfficial    bool                            `json:"isOfficial"`
+	Tags          []string                        `json:"tags,omitempty"`
+	FunctionCount float64                         `json:"functionCount,omitempty"`
+	Availability  MarketplaceAvailability         `json:"availability,omitempty"`
+	Kind          MarketplaceListingKind          `json:"kind,omitempty"`
+	VideoUrl      string                          `json:"videoUrl,omitempty"`
 }
 
 // MarketplaceAccessCustomPolicyDto DTO.
@@ -7075,12 +7154,13 @@ type MarketplaceAccessChangesDto struct {
 
 // MarketplaceFunctionProjection DTO.
 type MarketplaceFunctionProjection struct {
-	ViewId            string  `json:"viewId,omitempty"`
-	IntegrationViewId string  `json:"integrationViewId,omitempty"`
-	FunctionKey       string  `json:"functionKey,omitempty"`
-	DisplayName       string  `json:"displayName,omitempty"`
-	IsEnabled         bool    `json:"isEnabled"`
-	MappingCount      float64 `json:"mappingCount,omitempty"`
+	ViewId            string   `json:"viewId,omitempty"`
+	IntegrationViewId string   `json:"integrationViewId,omitempty"`
+	FunctionKey       string   `json:"functionKey,omitempty"`
+	DisplayName       string   `json:"displayName,omitempty"`
+	IsEnabled         bool     `json:"isEnabled"`
+	MappingCount      float64  `json:"mappingCount,omitempty"`
+	Sources           []string `json:"sources,omitempty"`
 }
 
 // MarketplaceFunctionRunDto DTO.
@@ -7102,6 +7182,42 @@ type MarketplaceFunctionRunDto struct {
 	Input           string   `json:"input,omitempty"`
 	IntegrationId   string   `json:"integrationId,omitempty"`
 	ToolName        string   `json:"toolName,omitempty"`
+}
+
+// MarketplaceDiscoveryCategoryDto DTO.
+type MarketplaceDiscoveryCategoryDto struct {
+	Key         string  `json:"key,omitempty"`
+	Title       string  `json:"title,omitempty"`
+	Description string  `json:"description,omitempty"`
+	Listings    float64 `json:"listings,omitempty"`
+	Connected   float64 `json:"connected,omitempty"`
+	Ready       float64 `json:"ready,omitempty"`
+}
+
+// MarketplaceDiscoveryToolDto DTO.
+type MarketplaceDiscoveryToolDto struct {
+	Key         string `json:"key,omitempty"`
+	Name        string `json:"name,omitempty"`
+	Description string `json:"description,omitempty"`
+	ReadOnly    bool   `json:"readOnly"`
+}
+
+// MarketplaceDiscoveryItemDto DTO.
+type MarketplaceDiscoveryItemDto struct {
+	State             MarketplaceDiscoveryState      `json:"state,omitempty"`
+	Source            MarketplaceListingSource       `json:"source,omitempty"`
+	Vendor            string                         `json:"vendor,omitempty"`
+	Title             string                         `json:"title,omitempty"`
+	Description       string                         `json:"description,omitempty"`
+	ListingViewId     string                         `json:"listingViewId,omitempty"`
+	IntegrationViewId string                         `json:"integrationViewId,omitempty"`
+	FunctionViewId    string                         `json:"functionViewId,omitempty"`
+	ToolKey           string                         `json:"toolKey,omitempty"`
+	ReadOnly          *bool                          `json:"readOnly,omitempty"`
+	NextStep          MarketplaceDiscoveryNextStep   `json:"nextStep,omitempty"`
+	Missing           []MarketplaceDiscoveryMissing  `json:"missing,omitempty"`
+	Tools             []*MarketplaceDiscoveryToolDto `json:"tools,omitempty"`
+	MoreTools         *float64                       `json:"moreTools,omitempty"`
 }
 
 // CodeIntegrationListProjection DTO.
@@ -7649,6 +7765,24 @@ type ProjectBriefEventWireDto struct {
 	SatisfiedBy       []*ProjectBriefSatisfiedByWireDto `json:"satisfiedBy,omitempty"`
 }
 
+// AiSkillFileDto DTO.
+type AiSkillFileDto struct {
+	Path     string  `json:"path,omitempty"`
+	Uri      string  `json:"uri,omitempty"`
+	Digest   string  `json:"digest,omitempty"`
+	Size     float64 `json:"size,omitempty"`
+	MimeType string  `json:"mimeType,omitempty"`
+	Text     string  `json:"text,omitempty"`
+}
+
+// AiSkillDto DTO.
+type AiSkillDto struct {
+	Name        string            `json:"name,omitempty"`
+	Description string            `json:"description,omitempty"`
+	Uri         string            `json:"uri,omitempty"`
+	Files       []*AiSkillFileDto `json:"files,omitempty"`
+}
+
 // AppTemplateCollectionDto DTO.
 type AppTemplateCollectionDto struct {
 	Entity string `json:"entity,omitempty"`
@@ -7806,21 +7940,6 @@ type SchedulerTaskListProjection struct {
 	ViewId              string            `json:"viewId,omitempty"`
 }
 
-// SchedulerTaskRunDto DTO.
-type SchedulerTaskRunDto struct {
-	LogId                      string                     `json:"logId,omitempty"`
-	AtUtc                      string                     `json:"atUtc,omitempty"`
-	AtUnix                     float64                    `json:"atUnix,omitempty"`
-	Outcome                    SchedulerTaskRunOutcome    `json:"outcome,omitempty"`
-	Reason                     string                     `json:"reason,omitempty"`
-	Detail                     string                     `json:"detail,omitempty"`
-	CorrelationId              string                     `json:"correlationId,omitempty"`
-	ExecutionIdentityId        string                     `json:"executionIdentityId,omitempty"`
-	ExecutionIdentityName      string                     `json:"executionIdentityName,omitempty"`
-	ExecutionIdentityIsDefault bool                       `json:"executionIdentityIsDefault"`
-	Answer                     *SchedulerTaskRunAnswerDto `json:"answer,omitempty"`
-}
-
 // SchedulerTaskRunAnswerDto DTO.
 type SchedulerTaskRunAnswerDto struct {
 	DestinationId string   `json:"destinationId,omitempty"`
@@ -7834,6 +7953,21 @@ type SchedulerTaskRunAnswerDto struct {
 	DurationMs    *float64 `json:"durationMs,omitempty"`
 	AtUtc         string   `json:"atUtc,omitempty"`
 	AtUnix        float64  `json:"atUnix,omitempty"`
+}
+
+// SchedulerTaskRunDto DTO.
+type SchedulerTaskRunDto struct {
+	LogId                      string                     `json:"logId,omitempty"`
+	AtUtc                      string                     `json:"atUtc,omitempty"`
+	AtUnix                     float64                    `json:"atUnix,omitempty"`
+	Outcome                    SchedulerTaskRunOutcome    `json:"outcome,omitempty"`
+	Reason                     string                     `json:"reason,omitempty"`
+	Detail                     string                     `json:"detail,omitempty"`
+	CorrelationId              string                     `json:"correlationId,omitempty"`
+	ExecutionIdentityId        string                     `json:"executionIdentityId,omitempty"`
+	ExecutionIdentityName      string                     `json:"executionIdentityName,omitempty"`
+	ExecutionIdentityIsDefault bool                       `json:"executionIdentityIsDefault"`
+	Answer                     *SchedulerTaskRunAnswerDto `json:"answer,omitempty"`
 }
 
 // ResolvedResourceEntry DTO.
@@ -9381,18 +9515,18 @@ type TestFilesIntegrationResponse struct {
 	Items []*IntegrationTestResultItemDto `json:"items,omitempty"`
 }
 
-// GetFileCopiesResponse DTO.
-type GetFileCopiesResponse struct {
-	ResponseBase
-	Copies []*FileCopyDto `json:"copies,omitempty"`
-}
-
 // GetFileByIdResponse DTO.
 type GetFileByIdResponse struct {
 	ResponseBase
 	File      *FileResourceRefDto `json:"file,omitempty"`
 	IsPublic  *bool               `json:"isPublic,omitempty"`
 	PublicUrl string              `json:"publicUrl,omitempty"`
+}
+
+// GetFileCopiesResponse DTO.
+type GetFileCopiesResponse struct {
+	ResponseBase
+	Copies []*FileCopyDto `json:"copies,omitempty"`
 }
 
 // GetNotificationModuleDisableDependenciesResponse DTO.
@@ -9719,12 +9853,40 @@ type GetMarketplaceFunctionsResponse struct {
 type GetMarketplaceFunctionCatalogResponse struct {
 	ResponseBase
 	Functions []*MarketplaceFunctionDefinitionDto `json:"functions,omitempty"`
+	HasMore   bool                                `json:"hasMore"`
 }
 
 // GetMarketplaceFunctionRunsResponse DTO.
 type GetMarketplaceFunctionRunsResponse struct {
 	ResponseBase
 	Runs []*MarketplaceFunctionRunDto `json:"runs,omitempty"`
+}
+
+// PreviewMarketplaceFunctionDocumentResponse DTO.
+type PreviewMarketplaceFunctionDocumentResponse struct {
+	ResponseBase
+	Pdf             string  `json:"pdf,omitempty"`
+	Pages           float64 `json:"pages,omitempty"`
+	FileName        string  `json:"fileName,omitempty"`
+	Folder          string  `json:"folder,omitempty"`
+	NotSavedBecause string  `json:"notSavedBecause,omitempty"`
+}
+
+// GetMarketplaceCategoriesResponse DTO.
+type GetMarketplaceCategoriesResponse struct {
+	ResponseBase
+	TotalListings float64                            `json:"totalListings,omitempty"`
+	Categories    []*MarketplaceDiscoveryCategoryDto `json:"categories,omitempty"`
+}
+
+// DiscoverMarketplaceResponse DTO.
+type DiscoverMarketplaceResponse struct {
+	ResponseBase
+	Ready         []*MarketplaceDiscoveryItemDto `json:"ready,omitempty"`
+	OnConnection  []*MarketplaceDiscoveryItemDto `json:"onConnection,omitempty"`
+	NotConnected  []*MarketplaceDiscoveryItemDto `json:"notConnected,omitempty"`
+	HasMore       bool                           `json:"hasMore"`
+	StartingAfter string                         `json:"startingAfter,omitempty"`
 }
 
 // GetCodeIntegrationResponse DTO.
@@ -10129,6 +10291,15 @@ type GetProjectBriefResponse struct {
 	Snapshot  *ProjectBriefSnapshotWireDto `json:"snapshot,omitempty"`
 	Events    []*ProjectBriefEventWireDto  `json:"events,omitempty"`
 	LastSeq   float64                      `json:"lastSeq,omitempty"`
+}
+
+// GetAiSkillPackResponse DTO.
+type GetAiSkillPackResponse struct {
+	ResponseBase
+	Version         string        `json:"version,omitempty"`
+	Skills          []*AiSkillDto `json:"skills,omitempty"`
+	NamingRule      string        `json:"namingRule,omitempty"`
+	ReportIssueRule string        `json:"reportIssueRule,omitempty"`
 }
 
 // GetAppTemplatesResponse DTO.
@@ -10809,12 +10980,13 @@ type DisableCodeIntegrationRequest struct {
 // GetMarketplaceListings DTO.
 type GetMarketplaceListings struct {
 	CodeMashListPaginationRequestBase
-	Categories   []MarketplaceCategory  `json:"categories,omitempty"`
-	Transports   []MarketplaceTransport `json:"transports,omitempty"`
-	Search       string                 `json:"search,omitempty"`
-	OfficialOnly *bool                  `json:"officialOnly,omitempty"`
-	Tags         []string               `json:"tags,omitempty"`
-	Kind         MarketplaceListingKind `json:"kind,omitempty"`
+	Categories   []MarketplaceCategory      `json:"categories,omitempty"`
+	Transports   []MarketplaceTransport     `json:"transports,omitempty"`
+	Search       string                     `json:"search,omitempty"`
+	OfficialOnly *bool                      `json:"officialOnly,omitempty"`
+	Tags         []string                   `json:"tags,omitempty"`
+	Sources      []MarketplaceListingSource `json:"sources,omitempty"`
+	Kind         MarketplaceListingKind     `json:"kind,omitempty"`
 }
 
 // GetMarketplaceListingFunctionTokens DTO.
@@ -10838,8 +11010,10 @@ type GetMarketplaceIntegration struct {
 // SaveMarketplaceIntegration DTO.
 type SaveMarketplaceIntegration struct {
 	CodeMashRequestBase
-	Integration *MarketplaceIntegrationDto `json:"integration,omitempty"`
-	Secrets     map[string]string          `json:"secrets,omitempty"`
+	Integration             *MarketplaceIntegrationDto `json:"integration,omitempty"`
+	Secrets                 map[string]string          `json:"secrets,omitempty"`
+	ComposioApiKey          string                     `json:"composioApiKey,omitempty"`
+	ComposioIntegrationName string                     `json:"composioIntegrationName,omitempty"`
 }
 
 // DeleteMarketplaceIntegration DTO.
@@ -11110,6 +11284,7 @@ type InternalsTypeGen struct {
 	Typegen_115_AwsLambdaIamCodeIntegrationDto                   *AwsLambdaIamCodeIntegrationDto                    `json:"typegen_115_AwsLambdaIamCodeIntegrationDto,omitempty"`
 	Typegen_116_AzureFunctionsCodeIntegrationDto                 *AzureFunctionsCodeIntegrationDto                  `json:"typegen_116_AzureFunctionsCodeIntegrationDto,omitempty"`
 	Typegen_118_GoogleCloudFunctionsCodeIntegrationDto           *GoogleCloudFunctionsCodeIntegrationDto            `json:"typegen_118_GoogleCloudFunctionsCodeIntegrationDto,omitempty"`
+	Typegen_327_ComposioCodeIntegrationDto                       *ComposioCodeIntegrationDto                        `json:"typegen_327_ComposioCodeIntegrationDto,omitempty"`
 	Typegen_120_AdyenPaymentIntegrationDto                       *AdyenPaymentIntegrationDto                        `json:"typegen_120_AdyenPaymentIntegrationDto,omitempty"`
 	Typegen_121_AppleInAppPaymentIntegrationDto                  *AppleInAppPaymentIntegrationDto                   `json:"typegen_121_AppleInAppPaymentIntegrationDto,omitempty"`
 	Typegen_122_GoogleInAppPaymentIntegrationDto                 *GoogleInAppPaymentIntegrationDto                  `json:"typegen_122_GoogleInAppPaymentIntegrationDto,omitempty"`
@@ -11254,9 +11429,11 @@ type InternalsTypeGen struct {
 	Typegen_280_ScheduledTaskInfoDto                             *ScheduledTaskInfoDto                              `json:"typegen_280_ScheduledTaskInfoDto,omitempty"`
 	Typegen_281_FakeCodeIntegrationDto                           *FakeCodeIntegrationDto                            `json:"typegen_281_FakeCodeIntegrationDto,omitempty"`
 	Typegen_282_FakeCodeIntegrationRequest                       *FakeCodeIntegrationRequest                        `json:"typegen_282_FakeCodeIntegrationRequest,omitempty"`
+	Typegen_328_ComposioCodeIntegrationRequest                   *ComposioCodeIntegrationRequest                    `json:"typegen_328_ComposioCodeIntegrationRequest,omitempty"`
 	Typegen_283_CodeFunctionSchedulerTaskRequest                 *CodeFunctionSchedulerTaskRequest                  `json:"typegen_283_CodeFunctionSchedulerTaskRequest,omitempty"`
 	Typegen_284_MarketplaceFunctionSchedulerTaskRequest          *MarketplaceFunctionSchedulerTaskRequest           `json:"typegen_284_MarketplaceFunctionSchedulerTaskRequest,omitempty"`
 	Typegen_309_WorkflowSchedulerTaskRequest                     *WorkflowSchedulerTaskRequest                      `json:"typegen_309_WorkflowSchedulerTaskRequest,omitempty"`
+	Typegen_326_WebhookSchedulerTaskRequest                      *WebhookSchedulerTaskRequest                       `json:"typegen_326_WebhookSchedulerTaskRequest,omitempty"`
 	Typegen_285_AwsCloudWatchLoggingIntegrationRequest           *AwsCloudWatchLoggingIntegrationRequest            `json:"typegen_285_AwsCloudWatchLoggingIntegrationRequest,omitempty"`
 	Typegen_286_AwsCloudWatchLoggingIntegrationDto               *AwsCloudWatchLoggingIntegrationDto                `json:"typegen_286_AwsCloudWatchLoggingIntegrationDto,omitempty"`
 	Typegen_324_AzureMonitorLogsLoggingIntegrationRequest        *AzureMonitorLogsLoggingIntegrationRequest         `json:"typegen_324_AzureMonitorLogsLoggingIntegrationRequest,omitempty"`
@@ -11660,11 +11837,20 @@ type WaitForProjectActiveRequest struct {
 // GetProjectTokens DTO.
 type GetProjectTokens struct {
 	CodeMashRequestBase
-	InitiatorId                string `json:"initiatorId,omitempty"`
-	RecipientId                string `json:"recipientId,omitempty"`
-	TargetUserId               string `json:"targetUserId,omitempty"`
-	MembershipTriggerOldUserId string `json:"membershipTriggerOldUserId,omitempty"`
-	MembershipTriggerNewUserId string `json:"membershipTriggerNewUserId,omitempty"`
+	InitiatorId                 string      `json:"initiatorId,omitempty"`
+	RecipientId                 string      `json:"recipientId,omitempty"`
+	TargetUserId                string      `json:"targetUserId,omitempty"`
+	MembershipTriggerOldUserId  string      `json:"membershipTriggerOldUserId,omitempty"`
+	MembershipTriggerNewUserId  string      `json:"membershipTriggerNewUserId,omitempty"`
+	TriggerType                 TriggerType `json:"triggerType,omitempty"`
+	TriggerWhen                 string      `json:"triggerWhen,omitempty"`
+	TriggerCollection           string      `json:"triggerCollection,omitempty"`
+	TriggerRecordId             string      `json:"triggerRecordId,omitempty"`
+	TriggerRecordBeforeId       string      `json:"triggerRecordBeforeId,omitempty"`
+	TriggerRecordIds            []string    `json:"triggerRecordIds,omitempty"`
+	TriggerFilesIntegrationId   string      `json:"triggerFilesIntegrationId,omitempty"`
+	TriggerFilePath             string      `json:"triggerFilePath,omitempty"`
+	TriggerPaymentsWebhookRunId string      `json:"triggerPaymentsWebhookRunId,omitempty"`
 }
 
 // AssignAdminPortalServiceUserRequest DTO.
@@ -13139,15 +13325,15 @@ type TestFilesIntegration struct {
 	IntegrationId string `json:"integrationId,omitempty"`
 }
 
-// GetFileCopies DTO.
-type GetFileCopies struct {
+// GetFileById DTO.
+type GetFileById struct {
 	CodeMashRequestBase
 	FilesIntegrationId string `json:"filesIntegrationId,omitempty"`
 	Id                 string `json:"id,omitempty"`
 }
 
-// GetFileById DTO.
-type GetFileById struct {
+// GetFileCopies DTO.
+type GetFileCopies struct {
 	CodeMashRequestBase
 	FilesIntegrationId string `json:"filesIntegrationId,omitempty"`
 	Id                 string `json:"id,omitempty"`
@@ -13222,11 +13408,12 @@ type GetEmailTemplates struct {
 // GetMjml DTO.
 type GetMjml struct {
 	CodeMashRequestBase
-	Code                       string             `json:"code,omitempty"`
-	Tokens                     []*TokenMappingDto `json:"tokens,omitempty"`
-	IsForPreview               bool               `json:"isForPreview"`
-	TriggerSubjectUserId       string             `json:"triggerSubjectUserId,omitempty"`
-	TriggerSubjectBeforeUserId string             `json:"triggerSubjectBeforeUserId,omitempty"`
+	Code                       string                  `json:"code,omitempty"`
+	Tokens                     []*TokenMappingDto      `json:"tokens,omitempty"`
+	IsForPreview               bool                    `json:"isForPreview"`
+	TriggerSubjectUserId       string                  `json:"triggerSubjectUserId,omitempty"`
+	TriggerSubjectBeforeUserId string                  `json:"triggerSubjectBeforeUserId,omitempty"`
+	TriggerEvent               *TriggerPreviewEventDto `json:"triggerEvent,omitempty"`
 }
 
 // GetSystemEmailTemplate DTO.
@@ -13474,9 +13661,10 @@ type GetSmsMessageContentTokens struct {
 // RenderSms DTO.
 type RenderSms struct {
 	CodeMashRequestBase
-	Code         string             `json:"code,omitempty"`
-	Tokens       []*TokenMappingDto `json:"tokens,omitempty"`
-	IsForPreview bool               `json:"isForPreview"`
+	Code         string                  `json:"code,omitempty"`
+	Tokens       []*TokenMappingDto      `json:"tokens,omitempty"`
+	IsForPreview bool                    `json:"isForPreview"`
+	TriggerEvent *TriggerPreviewEventDto `json:"triggerEvent,omitempty"`
 }
 
 // UnArchiveSmsTemplateRequest DTO.
@@ -13734,7 +13922,10 @@ type SetMarketplaceIntegrationTokenMappingsRequest struct {
 // GetMarketplaceFunctionCatalog DTO.
 type GetMarketplaceFunctionCatalog struct {
 	CodeMashRequestBase
-	IntegrationViewId string `json:"integrationViewId,omitempty"`
+	IntegrationViewId string   `json:"integrationViewId,omitempty"`
+	PageSize          *float64 `json:"pageSize,omitempty"`
+	StartingAfter     string   `json:"startingAfter,omitempty"`
+	Prefix            string   `json:"prefix,omitempty"`
 }
 
 // GetMarketplaceFunctionRuns DTO.
@@ -13745,6 +13936,29 @@ type GetMarketplaceFunctionRuns struct {
 	TaskId        string   `json:"taskId,omitempty"`
 	IntegrationId string   `json:"integrationId,omitempty"`
 	Limit         *float64 `json:"limit,omitempty"`
+}
+
+// PreviewMarketplaceFunctionDocument DTO.
+type PreviewMarketplaceFunctionDocument struct {
+	CodeMashRequestBase
+	IntegrationViewId string                  `json:"integrationViewId,omitempty"`
+	Function          *MarketplaceFunctionDto `json:"function,omitempty"`
+	Payload           map[string]any          `json:"payload,omitempty"`
+	TriggerEvent      *TriggerPreviewEventDto `json:"triggerEvent,omitempty"`
+}
+
+// GetMarketplaceCategories DTO.
+type GetMarketplaceCategories struct {
+	CodeMashRequestBase
+}
+
+// DiscoverMarketplace DTO.
+type DiscoverMarketplace struct {
+	CodeMashRequestBase
+	Category      string   `json:"category,omitempty"`
+	Vendor        string   `json:"vendor,omitempty"`
+	PageSize      *float64 `json:"pageSize,omitempty"`
+	StartingAfter string   `json:"startingAfter,omitempty"`
 }
 
 // GetCodeFunctions DTO.
@@ -13954,9 +14168,10 @@ type GetPushMessageContentTokens struct {
 // RenderPush DTO.
 type RenderPush struct {
 	CodeMashRequestBase
-	Code         string             `json:"code,omitempty"`
-	Tokens       []*TokenMappingDto `json:"tokens,omitempty"`
-	IsForPreview bool               `json:"isForPreview"`
+	Code         string                  `json:"code,omitempty"`
+	Tokens       []*TokenMappingDto      `json:"tokens,omitempty"`
+	IsForPreview bool                    `json:"isForPreview"`
+	TriggerEvent *TriggerPreviewEventDto `json:"triggerEvent,omitempty"`
 }
 
 // UnArchivePushTemplateRequest DTO.
@@ -14368,6 +14583,11 @@ type McpRequest struct {
 type GetProjectBriefRequest struct {
 	CodeMashRequestBase
 	SinceSeq *float64 `json:"sinceSeq,omitempty"`
+}
+
+// GetAiSkillPackRequest DTO.
+type GetAiSkillPackRequest struct {
+	RequestBase
 }
 
 // GetAppTemplatesRequest DTO.
