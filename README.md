@@ -1224,6 +1224,47 @@ err := client.Hub.Code.InstallMarketplaceWorkflow(ctx, "ml_workflow_order_thanks
 A connector listing is `CM-ERRORS-MARKETPLACE-035`; a reference missing or undeclared is
 `CM-ERRORS-MARKETPLACE-036`, one error per key.
 
+## Composio listings and discovery
+
+Composio toolkits (Gmail, HubSpot, Jira …) are Code Marketplace listings with
+`Source` = `Composio` and a `SourceRef` (`Toolkit`, `Version`, `ToolsCount`); their
+`Transport` is `Composio`. Browse them with the `sources` filter (one query value
+per item), or let the gateway group listings by what you can do now:
+
+```go
+var cats dtos.GetMarketplaceCategoriesResponse
+err := client.Hub.Code.GetMarketplaceCategories(ctx, map[string]any{}, &cats) // TotalListings, Categories[].Key / Listings / Ready
+
+var found dtos.DiscoverMarketplaceResponse
+err = client.Hub.Code.DiscoverMarketplace(ctx, map[string]any{
+	"category": "email", // or "vendor": "google" — exactly one of the two
+	"pageSize": 20,
+}, &found)
+// found.Ready (invoke now), found.OnConnection (add a function), found.NotConnected (enable first);
+// next page: pass found.StartingAfter while found.HasMore is true.
+
+var listings dtos.GetMarketplaceListingsResponse
+err = client.Hub.Code.GetMarketplaceListings(ctx, map[string]any{"sources": []string{"Composio"}}, &listings)
+```
+
+Enabling a Composio listing uses your own Composio key. Pass it once as
+`composioApiKey` (write-only: it is stored as a secret and never read back) with an
+optional `composioIntegrationName`, or reuse a Code integration with provider
+`dtos.CodeProviderComposio`. Read the key from the environment, never hard-code it:
+
+```go
+var id dtos.IdResponse
+err := client.Hub.Code.SaveMarketplaceIntegration(ctx, map[string]any{
+	"listingViewId":           "ml_composio_gmail_v1",
+	"composioApiKey":          os.Getenv("COMPOSIO_API_KEY"),
+	"composioIntegrationName": "Composio",
+}, &id)
+```
+
+A Composio connection has hundreds of tools: `GetMarketplaceFunctionCatalog` pages
+them with `pageSize`, `startingAfter` and `prefix` (for example `GMAIL_`) and answers
+`HasMore`.
+
 ## Marketplace functions from your app
 
 `client.API.Code.InvokeMarketplaceFunction` calls an installed Marketplace
