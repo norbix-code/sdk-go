@@ -1263,7 +1263,8 @@ err := client.Hub.Code.SaveMarketplaceIntegration(ctx, map[string]any{
 
 A Composio connection has hundreds of tools: `GetMarketplaceFunctionCatalog` pages
 them with `pageSize`, `startingAfter` and `prefix` (for example `GMAIL_`) and answers
-`HasMore`.
+`HasMore`. Before any connection exists, `GetMarketplaceListingTools(ctx, listingViewId, req, &out)`
+pages a listing's tools the same way (`dtos.GetMarketplaceListingToolsResponse`: `Tools`, `Total`, `HasMore`).
 
 ## Marketplace functions from your app
 
