@@ -1,7 +1,7 @@
 //go:build ignore
 
 /* Options:
-Date: 2026-12-03 10:15:02
+Date: 2026-12-17 06:00:03
 Version: 10.20
 Tip: To override a DTO option, remove "//" prefix before updating
 BaseUrl: http://localhost:49310
@@ -287,9 +287,9 @@ type UserGeneralInfoDto struct {
 // @DataContract
 type SaveUser struct {
 	CodeMashRequestBase
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description User Info */
 	// @DataMember
@@ -308,9 +308,9 @@ type SaveUser struct {
 // @DataContract
 type SaveNewUser struct {
 	SaveUser
-	/** @description The person's own marketing choice (the sign-up form's checkbox). true = they agreed to marketing messages; false or not sent = marketing starts blocked. Only for the new login and a new contact; an existing contact keeps its choice. Transactional messages are always sent. */
+	/** @description Optional. The person's own choice (the sign-up form's "Send me news and offers" box): true = send them news and offers. Leave it out and the person starts with marketing off. A person who is already a contact keeps their choice. Transactional e-mails are always sent. */
 	// @DataMember
-	// @ApiMember(DataType="boolean", Description="The person's own marketing choice (the sign-up form's checkbox). true = they agreed to marketing messages; false or not sent = marketing starts blocked. Only for the new login and a new contact; an existing contact keeps its choice. Transactional messages are always sent.", Name="MarketingOptIn", ParameterType="body")
+	// @ApiMember(DataType="boolean", Description="Optional. The person's own choice (the sign-up form's \"Send me news and offers\" box): true = send them news and offers. Leave it out and the person starts with marketing off. A person who is already a contact keeps their choice. Transactional e-mails are always sent.", Name="MarketingOptIn", ParameterType="body")
 	MarketingOptIn *bool `json:"marketingOptIn,omitempty"`
 }
 
@@ -449,11 +449,6 @@ const (
 )
 
 // @DataContract
-type FileCopyDto struct {
-	File    FileResourceRefDto `json:"file"`
-	Variant string             `json:"variant"`
-}
-
 type FileResourceRefDto struct {
 	// @DataMember(Order=1)
 	Resource FileResourceDto `json:"resource"`
@@ -936,6 +931,7 @@ type AuthDto struct {
 	Roles             []string            `json:"roles,omitempty"`
 	PushDevices       []string            `json:"pushDevices,omitempty"`
 	Tags              []string            `json:"tags,omitempty"`
+	Provider          *string             `json:"provider,omitempty"`
 	Status            AuthStatus          `json:"status,omitempty"`
 	CreatedOn         time.Time           `json:"createdOn,omitempty"`
 	ModifiedOn        time.Time           `json:"modifiedOn,omitempty"`
@@ -1200,6 +1196,11 @@ type SchemaListProjection struct {
 	Description *string `json:"description,omitempty"`
 	// @DataMember
 	Env *string `json:"env,omitempty"`
+}
+
+type FileCopyDto struct {
+	File    FileResourceRefDto `json:"file"`
+	Variant string             `json:"variant"`
 }
 
 // @DataContract
@@ -1996,6 +1997,8 @@ type EmailCampaignDto struct {
 	// @DataMember
 	TestOfIntegrationId *string `json:"testOfIntegrationId,omitempty"`
 	// @DataMember
+	TransactionalKind *string `json:"transactionalKind,omitempty"`
+	// @DataMember
 	TemplateIsSystem bool `json:"templateIsSystem,omitempty"`
 }
 
@@ -2021,6 +2024,8 @@ type EmailCampaignListProjection struct {
 	Outcome *CampaignOutcomeDto `json:"outcome,omitempty"`
 	// @DataMember
 	TestOfIntegrationId *string `json:"testOfIntegrationId,omitempty"`
+	// @DataMember
+	TransactionalKind *string `json:"transactionalKind,omitempty"`
 }
 
 type CampaignBatchStatus string
@@ -2293,6 +2298,12 @@ type EmailCampaignBatchNotificationDto struct {
 	Attachments []SentAttachmentDto `json:"attachments,omitempty"`
 	// @DataMember
 	TransactionalKind *string `json:"transactionalKind,omitempty"`
+	// @DataMember
+	TemplateId *string `json:"templateId,omitempty"`
+	// @DataMember
+	TemplateName *string `json:"templateName,omitempty"`
+	// @DataMember
+	Env *string `json:"env,omitempty"`
 }
 
 // @DataContract
@@ -2671,6 +2682,8 @@ type SocialSignInTokenResponse struct {
 	// @DataMember
 	BearerToken *string `json:"bearerToken,omitempty"`
 	// @DataMember
+	SessionId *string `json:"sessionId,omitempty"`
+	// @DataMember
 	UserId *string `json:"userId,omitempty"`
 	// @DataMember
 	DisplayName *string `json:"displayName,omitempty"`
@@ -2838,16 +2851,16 @@ type FindOneResponse struct {
 	Result *interface{} `json:"result,omitempty"`
 }
 
-type GetFileCopiesResponse struct {
-	ResponseBase
-	Copies []FileCopyDto `json:"copies"`
-}
-
 type GetFileByIdResponse struct {
 	ResponseBase
 	File      *FileResourceRefDto `json:"file,omitempty"`
 	IsPublic  *bool               `json:"isPublic,omitempty"`
 	PublicUrl *string             `json:"publicUrl,omitempty"`
+}
+
+type GetFileCopiesResponse struct {
+	ResponseBase
+	Copies []FileCopyDto `json:"copies"`
 }
 
 type GetFileInfoResponse struct {
@@ -3562,9 +3575,9 @@ type BlockUserRequest struct {
 	// @DataMember
 	// @ApiMember(Description="Id of the user to block, from get_users.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -3699,9 +3712,9 @@ type DeleteUserRequest struct {
 	// @DataMember
 	// @ApiMember(Description="Id of the user to delete, from get_users.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -3718,9 +3731,9 @@ type GetUserRequest struct {
 	// @DataMember
 	// @ApiMember(Description="Id of the user to fetch, from get_users.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -3733,9 +3746,9 @@ func (GetUserRequest) HttpMethod() string                  { return "GET" }
 // @DataContract
 type GetUsersRequest struct {
 	CodeMashListPaginationRequestBase
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description Include each user's effective permissions in the result. */
 	// @DataMember
@@ -3796,9 +3809,9 @@ type GetUserPreferencesRequest struct {
 	// @DataMember
 	// @ApiMember(Description="Id of the user whose preferences to fetch, from get_users.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Database integration id. Optional — defaults to the project's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the project's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -3850,9 +3863,9 @@ type InviteUserRequest struct {
 	// @DataMember
 	// @ApiMember(Description="Optional. Roles the invited user gets, by name (\"Editor\") or role id. Empty = the project's default registration role. The same rules as creating a user: an administrator may give any role, anyone else only the allowed registration roles.")
 	Roles []string `json:"roles,omitempty"`
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -3945,8 +3958,10 @@ func (LinkIdentityRequest) HttpMethod() string                { return "POST" }
 // @Api(Description="Membership")
 type MapAuthToUserRequest struct {
 	CodeMashRequestBase
-	UserId                string  `json:"userId"`
-	AuthId                string  `json:"authId"`
+	UserId string `json:"userId"`
+	AuthId string `json:"authId"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -3963,9 +3978,9 @@ type AssignRolePermissionsRequest struct {
 	// @DataMember
 	// @ApiMember(Description="Id of the user login to assign roles to, from get_users.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description The complete new list of role names (full replacement), from get_roles. */
 	// @DataMember
@@ -3990,9 +4005,9 @@ type SetContactRolesRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The complete new list of role ids (full replacement), from get_roles. Empty/omitted clears all roles.")
 	Roles []string `json:"roles,omitempty"`
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -4046,6 +4061,7 @@ func (StartSocialSignInRequest) CreateResponse() (r SocialSignInStartResponse) {
 func (StartSocialSignInRequest) HttpMethod() string                            { return "GET" }
 
 /** @description Membership */
+// @Route("/{version}/membership/auth/social/{Provider}/callback/{Env}", "GET POST")
 // @Route("/{version}/membership/auth/social/{Provider}/callback/{ProjectId}/{Env}", "GET POST")
 // @Api(Description="Membership")
 // @DataContract
@@ -4082,6 +4098,10 @@ type ExchangeSocialSignInCodeRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The PKCE code verifier whose S256 was sent as codeChallenge at the start. Required when the start had a codeChallenge; must be left out when it had none (CM-ERRORS-MEMBERSHIP-058, the code is used up).")
 	CodeVerifier *string `json:"codeVerifier,omitempty"`
+	/** @description How the sign-in ends. token (default): the bearer token, as before. session: a native server session — the same revocable session a password sign-in creates — and its sessionId in the answer, no token (for a server that keeps it in an HttpOnly cookie and sends it as ss-id). browserSession: the same session set as this browser's session cookie (ss-id / ss-pid, HttpOnly, SameSite=Strict); the answer carries neither a token nor the id. A browserSession call from another site is refused (CM-ERRORS-MEMBERSHIP-066). Unknown: CM-ERRORS-MEMBERSHIP-065. A refused mode never uses the code. */
+	// @DataMember
+	// @ApiMember(Description="How the sign-in ends. token (default): the bearer token, as before. session: a native server session — the same revocable session a password sign-in creates — and its sessionId in the answer, no token (for a server that keeps it in an HttpOnly cookie and sends it as ss-id). browserSession: the same session set as this browser's session cookie (ss-id / ss-pid, HttpOnly, SameSite=Strict); the answer carries neither a token nor the id. A browserSession call from another site is refused (CM-ERRORS-MEMBERSHIP-066). Unknown: CM-ERRORS-MEMBERSHIP-065. A refused mode never uses the code.")
+	Mode *string `json:"mode,omitempty"`
 }
 
 func (ExchangeSocialSignInCodeRequest) CreateResponse() (r SocialSignInTokenResponse) { return }
@@ -4117,6 +4137,10 @@ type SignInWithSocialIdTokenRequest struct {
 	// @DataMember
 	// @ApiMember(Description="Apple only: the family name the app received on the user's first sign-in.")
 	FamilyName *string `json:"familyName,omitempty"`
+	/** @description How the sign-in ends. token (default): the bearer token, as before. session: a native server session — the same revocable session a password sign-in creates — and its sessionId in the answer, no token (for a server that keeps it in an HttpOnly cookie and sends it as ss-id). browserSession: the same session set as this browser's session cookie (ss-id / ss-pid, HttpOnly, SameSite=Strict); the answer carries neither a token nor the id. A browserSession call from another site is refused (CM-ERRORS-MEMBERSHIP-066). Unknown: CM-ERRORS-MEMBERSHIP-065. A refused mode never uses the token. */
+	// @DataMember
+	// @ApiMember(Description="How the sign-in ends. token (default): the bearer token, as before. session: a native server session — the same revocable session a password sign-in creates — and its sessionId in the answer, no token (for a server that keeps it in an HttpOnly cookie and sends it as ss-id). browserSession: the same session set as this browser's session cookie (ss-id / ss-pid, HttpOnly, SameSite=Strict); the answer carries neither a token nor the id. A browserSession call from another site is refused (CM-ERRORS-MEMBERSHIP-066). Unknown: CM-ERRORS-MEMBERSHIP-065. A refused mode never uses the token.")
+	Mode *string `json:"mode,omitempty"`
 }
 
 func (SignInWithSocialIdTokenRequest) CreateResponse() (r SocialSignInTokenResponse) { return }
@@ -4132,9 +4156,9 @@ type UnblockUserRequest struct {
 	// @DataMember
 	// @ApiMember(Description="Id of the user to unblock, from get_users.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -4187,13 +4211,13 @@ type UpdateUserPreferencesRequest struct {
 	// @DataMember
 	// @ApiMember(Description="When true, blocks all marketing messages to this user.")
 	BlockAllMarketingMessages bool `json:"blockAllMarketingMessages,omitempty"`
-	/** @description Per communication channel, the set of tags blocked for this user. Full replacement. */
+	/** @description Tags blocked for this user, keyed by delivery channel (Email, Sms, Push) or by communication channel (Marketing, Transactional) — a communication-channel key blocks the tag on every delivery channel. Full replacement. */
 	// @DataMember
-	// @ApiMember(Description="Per communication channel, the set of tags blocked for this user. Full replacement.")
+	// @ApiMember(Description="Tags blocked for this user, keyed by delivery channel (Email, Sms, Push) or by communication channel (Marketing, Transactional) — a communication-channel key blocks the tag on every delivery channel. Full replacement.")
 	BlockedTags map[string][]string `json:"blockedTags,omitempty"`
-	/** @description Database integration id. Optional — defaults to the project's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the project's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -4210,9 +4234,9 @@ type VerifyEmailAddressRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The one-time token from the verification link (the part after #token=).", IsRequired=true)
 	Token string `json:"token"`
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -4229,9 +4253,9 @@ type ResendEmailAddressVerificationRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The e-mail address the user signed up with.", IsRequired=true)
 	Email string `json:"email"`
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -4252,9 +4276,9 @@ type ChangePasswordRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The new password. Validated against the project's complexity policy.", IsRequired=true)
 	NewPassword string `json:"newPassword"`
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -4290,9 +4314,9 @@ type ConfirmPasswordResetRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The new password. Validated against the project's complexity policy.", IsRequired=true)
 	NewPassword string `json:"newPassword"`
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -4543,7 +4567,9 @@ type FindMergedTermTreeRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The taxonomy: its name (slug or title; URL-encode spaces) or its id (txn_…).", IsRequired=true)
 	TaxonomyName string `json:"taxonomyName"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -4562,7 +4588,9 @@ type FindTaxonomyTreeRequest struct {
 	AllLanguages bool `json:"allLanguages,omitempty"`
 	// @DataMember
 	IncludeTerms bool `json:"includeTerms,omitempty"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -4583,7 +4611,9 @@ type FindTermsRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The taxonomy: its name (slug or title; URL-encode spaces) or its id (txn_…).", IsRequired=true)
 	TaxonomyName string `json:"taxonomyName"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Filter *string `json:"filter,omitempty"`
@@ -4612,7 +4642,9 @@ type FindTermsChildrenRequest struct {
 	TaxonomyName string `json:"taxonomyName"`
 	// @DataMember
 	ParentId string `json:"parentId"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Filter *string `json:"filter,omitempty"`
@@ -4641,7 +4673,9 @@ type FindTermTreeRequest struct {
 	RootTermId *string `json:"rootTermId,omitempty"`
 	// @DataMember
 	Depth *int `json:"depth,omitempty"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -4682,7 +4716,9 @@ type AggregateRequest struct {
 	CodeMashRequestBase
 	// @DataMember
 	CollectionName string `json:"collectionName"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Pipeline string `json:"pipeline"`
@@ -4701,7 +4737,9 @@ type ChangeResponsibilityRequest struct {
 	CollectionName string `json:"collectionName"`
 	// @DataMember
 	Id string `json:"id"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	NewResponsibleUserId string `json:"newResponsibleUserId"`
@@ -4718,7 +4756,9 @@ type CountRequest struct {
 	CodeMashRequestBase
 	// @DataMember
 	CollectionName string `json:"collectionName"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Filter *string `json:"filter,omitempty"`
@@ -4737,7 +4777,9 @@ type DeleteManyRequest struct {
 	CodeMashRequestBase
 	// @DataMember
 	CollectionName string `json:"collectionName"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Filter string `json:"filter"`
@@ -4758,7 +4800,9 @@ type DeleteOneRequest struct {
 	CollectionName string `json:"collectionName"`
 	// @DataMember
 	Id string `json:"id"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -4773,7 +4817,9 @@ type DistinctRequest struct {
 	CodeMashRequestBase
 	// @DataMember
 	CollectionName string `json:"collectionName"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Field string `json:"field"`
@@ -4796,7 +4842,9 @@ type ExecuteAggregateRequest struct {
 	CollectionName string `json:"collectionName"`
 	// @DataMember
 	AggregateId string `json:"aggregateId"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Tokens map[string]string `json:"tokens,omitempty"`
@@ -4813,7 +4861,9 @@ type FindRequest struct {
 	CodeMashListPaginationRequestBase
 	// @DataMember
 	CollectionName string `json:"collectionName"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Filter *string `json:"filter,omitempty"`
@@ -4844,7 +4894,9 @@ type FindOneRequest struct {
 	CollectionName string `json:"collectionName"`
 	// @DataMember
 	Id string `json:"id"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	ExpandReferences bool `json:"expandReferences,omitempty"`
@@ -4863,7 +4915,9 @@ type FindOwnRequest struct {
 	CodeMashListPaginationRequestBase
 	// @DataMember
 	CollectionName string `json:"collectionName"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Filter *string `json:"filter,omitempty"`
@@ -4890,7 +4944,9 @@ type InsertManyRequest struct {
 	CodeMashRequestBase
 	// @DataMember
 	CollectionName string `json:"collectionName"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Documents string `json:"documents"`
@@ -4907,7 +4963,9 @@ type InsertOneRequest struct {
 	CodeMashRequestBase
 	// @DataMember
 	CollectionName string `json:"collectionName"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Document string `json:"document"`
@@ -4926,7 +4984,9 @@ type ReplaceOneRequest struct {
 	CollectionName string `json:"collectionName"`
 	// @DataMember
 	Id string `json:"id"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Replacement string `json:"replacement"`
@@ -4943,7 +5003,9 @@ type UpdateManyRequest struct {
 	CodeMashRequestBase
 	// @DataMember
 	CollectionName string `json:"collectionName"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Filter string `json:"filter"`
@@ -4968,7 +5030,9 @@ type UpdateOneRequest struct {
 	CollectionName string `json:"collectionName"`
 	// @DataMember
 	Id string `json:"id"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	// @DataMember
 	Update string `json:"update"`
@@ -5086,21 +5150,6 @@ func (DownloadFileApiRequest) CreateResponse() (r []byte) { return }
 func (DownloadFileApiRequest) HttpMethod() string         { return "GET" }
 
 /** @description Files */
-// @Route("/{version}/files/{filesIntegrationId}/by-id/{id}/copies", "GET")
-// @Api(Description="Files")
-// @DataContract
-type GetFileCopiesRequest struct {
-	CodeMashRequestBase
-	// @DataMember
-	FilesIntegrationId string `json:"filesIntegrationId"`
-	// @DataMember
-	Id string `json:"id"`
-}
-
-func (GetFileCopiesRequest) CreateResponse() (r GetFileCopiesResponse) { return }
-func (GetFileCopiesRequest) HttpMethod() string                        { return "GET" }
-
-/** @description Files */
 // @Route("/{version}/files/{filesIntegrationId}/by-id/{id}", "GET")
 // @Api(Description="Files")
 // @DataContract
@@ -5114,6 +5163,21 @@ type GetFileByIdRequest struct {
 
 func (GetFileByIdRequest) CreateResponse() (r GetFileByIdResponse) { return }
 func (GetFileByIdRequest) HttpMethod() string                      { return "GET" }
+
+/** @description Files */
+// @Route("/{version}/files/{filesIntegrationId}/by-id/{id}/copies", "GET")
+// @Api(Description="Files")
+// @DataContract
+type GetFileCopiesRequest struct {
+	CodeMashRequestBase
+	// @DataMember
+	FilesIntegrationId string `json:"filesIntegrationId"`
+	// @DataMember
+	Id string `json:"id"`
+}
+
+func (GetFileCopiesRequest) CreateResponse() (r GetFileCopiesResponse) { return }
+func (GetFileCopiesRequest) HttpMethod() string                        { return "GET" }
 
 /** @description Files */
 // @Route("/{version}/files/{filesIntegrationId}/info", "GET")
@@ -5816,8 +5880,8 @@ type GetUserAiPlan struct {
 	/** @description The human user id (ct_…). */
 	// @ApiMember(Description="The human user id (ct_…).", IsRequired=true)
 	UserId string `json:"userId"`
-	/** @description Database integration id. Optional — defaults to the request environment's default integration. */
-	// @ApiMember(Description="Database integration id. Optional — defaults to the request environment's default integration.")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -5926,6 +5990,9 @@ type GetAllContacts struct {
 	/** @description Contact tags; the contact carries any of them. */
 	// @ApiMember(Description="Contact tags; the contact carries any of them.")
 	Tags []string `json:"tags,omitempty"`
+	/** @description Exact contact ids (ct_…) or login ids (usr_…), at most 200: the contacts with any of them, with their names. Use it to show a name next to the usr_… ids of runs or per-user folders in one call; set pageSize to the number of ids. */
+	// @ApiMember(Description="Exact contact ids (ct_…) or login ids (usr_…), at most 200: the contacts with any of them, with their names. Use it to show a name next to the usr_… ids of runs or per-user folders in one call; set pageSize to the number of ids.")
+	Ids []string `json:"ids,omitempty"`
 }
 
 func (GetAllContacts) CreateResponse() (r GetAllContactsResponse) { return }
@@ -6223,7 +6290,9 @@ type CreateCollectionImport struct {
 	SchemaId string `json:"schemaId"`
 	/** @description The target collection (schema) name. */
 	// @ApiMember(Description="The target collection (schema) name.", IsRequired=true)
-	CollectionName        string  `json:"collectionName"`
+	CollectionName string `json:"collectionName"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description The CSV delimiter used at upload time. */
 	// @ApiMember(Description="The CSV delimiter used at upload time.", IsRequired=true)
@@ -6244,7 +6313,9 @@ type DeleteCollectionImportRequest struct {
 	CodeMashRequestBase
 	/** @description The import id (imp_…). */
 	// @ApiMember(Description="The import id (imp_…).", IsRequired=true)
-	Id                    string  `json:"id"`
+	Id string `json:"id"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6258,7 +6329,9 @@ type GetCollectionImport struct {
 	CodeMashRequestBase
 	/** @description The import id (imp_…). */
 	// @ApiMember(Description="The import id (imp_…).", IsRequired=true)
-	Id                    string  `json:"id"`
+	Id string `json:"id"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6270,6 +6343,8 @@ func (GetCollectionImport) HttpMethod() string                              { re
 // @Api(Description="Database")
 type GetCollectionImports struct {
 	CodeMashListPaginationRequestBase
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6317,7 +6392,9 @@ type CreateEmailCampaignRequest struct {
 	CodeMashRequestBase
 	// @DataMember
 	Campaign EmailCampaignRequest `json:"campaign"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description Optional. true sends the campaign now (or at a campaignTime sooner than the review window). Without it, a campaign created by an AI tool must be scheduled at least 24 hours ahead for role-based / all-users / collection audiences and at least 1 hour ahead for direct recipient lists, or it is rejected with CM-ERRORS-CAMPAIGNS-017. Set it only when the user explicitly asked to send now. */
 	// @DataMember
@@ -6336,7 +6413,9 @@ type DeleteEmailCampaignRequest struct {
 	CodeMashRequestBase
 	// @DataMember
 	Id string `json:"id"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6351,8 +6430,8 @@ type GetEmailCampaign struct {
 	/** @description The campaign id. */
 	// @ApiMember(Description="The campaign id.")
 	Id string `json:"id"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6364,8 +6443,8 @@ func (GetEmailCampaign) HttpMethod() string                           { return "
 // @Api(Description="Gets email campaigns")
 type GetEmailCampaigns struct {
 	CodeMashListPaginationRequestBase
-	/** @description Optional. When omitted, the project's default database integration is used (resolved server-side from the project state). */
-	// @ApiMember(Description="Optional. When omitted, the project's default database integration is used (resolved server-side from the project state).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description Optional: return only the campaign with this id. */
 	// @ApiMember(Description="Optional: return only the campaign with this id.")
@@ -6395,8 +6474,8 @@ type GetEmailCampaignBatches struct {
 	/** @description The email campaign id to list batches for. Get it from get_email_campaigns. */
 	// @ApiMember(Description="The email campaign id to list batches for. Get it from get_email_campaigns.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description Optional batch id to filter to a single batch. Get it from a prior call to this tool. */
 	// @ApiMember(Description="Optional batch id to filter to a single batch. Get it from a prior call to this tool.")
@@ -6423,8 +6502,8 @@ type GetEmailCampaignBatchNotification struct {
 	/** @description The notification id within the batch. Get it from get_email_campaign_batch_notifications. */
 	// @ApiMember(Description="The notification id within the batch. Get it from get_email_campaign_batch_notifications.", IsRequired=true)
 	NotificationId string `json:"notificationId"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6444,8 +6523,8 @@ type GetEmailCampaignBatchNotifications struct {
 	/** @description The campaign batch id to list notifications for. Get it from get_email_campaign_batches. */
 	// @ApiMember(Description="The campaign batch id to list notifications for. Get it from get_email_campaign_batches.", IsRequired=true)
 	BatchId string `json:"batchId"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6462,8 +6541,8 @@ type GetEmailCampaignStatistics struct {
 	/** @description The email campaign id to get statistics for. Get it from get_email_campaigns. */
 	// @ApiMember(Description="The email campaign id to get statistics for. Get it from get_email_campaigns.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6499,9 +6578,9 @@ type RetryFailedEmailNotificationsRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The campaign id. Get it from get_email_campaigns.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description Your key for this request, at most 64 characters. The same key again returns the first answer and sends nothing; the same key with another body is refused (409). */
 	// @DataMember
@@ -6536,9 +6615,9 @@ type StopEmailCampaignRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The campaign id to stop.")
 	Id string `json:"id"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6556,8 +6635,8 @@ type GetEmailCampaignMessagesRequest struct {
 	/** @description The campaign batch id to list messages for. Get it from get_email_campaign_batches. */
 	// @ApiMember(Description="The campaign batch id to list messages for. Get it from get_email_campaign_batches.", IsRequired=true)
 	CampaignBatchId string `json:"campaignBatchId"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6574,9 +6653,9 @@ type CreateSmsCampaignRequest struct {
 	// @DataMember
 	// @ApiMember(Description="SMS template id to send — pick one with get_sms_templates. Never invent it.")
 	TemplateId string `json:"templateId"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description SMS provider integration id the campaign sends through — pick one with get_sms_integrations (the project default unless the user named another). Required; never invent it. */
 	// @DataMember
@@ -6627,8 +6706,8 @@ type DeleteSmsCampaign struct {
 	/** @description The campaign id to delete. Get it from get_sms_campaigns. */
 	// @ApiMember(Description="The campaign id to delete. Get it from get_sms_campaigns.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6643,8 +6722,8 @@ type GetSmsCampaign struct {
 	/** @description The campaign id. */
 	// @ApiMember(Description="The campaign id.")
 	Id string `json:"id"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6656,8 +6735,8 @@ func (GetSmsCampaign) HttpMethod() string                         { return "GET"
 // @Api(Description="Gets sms campaigns")
 type GetSmsCampaigns struct {
 	CodeMashListPaginationRequestBase
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description Optional: return only the campaign with this id. */
 	// @ApiMember(Description="Optional: return only the campaign with this id.")
@@ -6684,8 +6763,8 @@ type GetSmsCampaignBatches struct {
 	/** @description The campaign id. Get it from get_sms_campaigns. */
 	// @ApiMember(Description="The campaign id. Get it from get_sms_campaigns.")
 	Id *string `json:"id,omitempty"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6706,8 +6785,8 @@ type GetSmsCampaignBatchNotification struct {
 	/** @description The notification id. Get it from get_sms_campaign_batch_notifications. */
 	// @ApiMember(Description="The notification id. Get it from get_sms_campaign_batch_notifications.", IsRequired=true)
 	NotificationId string `json:"notificationId"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6727,8 +6806,8 @@ type GetSmsCampaignBatchNotifications struct {
 	/** @description The campaign batch id. Get it from get_sms_campaign_batches. */
 	// @ApiMember(Description="The campaign batch id. Get it from get_sms_campaign_batches.", IsRequired=true)
 	BatchId string `json:"batchId"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6745,8 +6824,8 @@ type GetSmsCampaignStatistics struct {
 	/** @description The campaign id. Get it from get_sms_campaigns. */
 	// @ApiMember(Description="The campaign id. Get it from get_sms_campaigns.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6782,9 +6861,9 @@ type RetryFailedSmsNotificationsRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The campaign id. Get it from get_sms_campaigns.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description Your key for this request, at most 64 characters. The same key again returns the first answer and sends nothing; the same key with another body is refused (409). */
 	// @DataMember
@@ -6817,8 +6896,8 @@ type StopSmsCampaignRequest struct {
 	/** @description The campaign id to stop. */
 	// @ApiMember(Description="The campaign id to stop.")
 	Id string `json:"id"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6836,8 +6915,8 @@ type GetSmsCampaignMessagesRequest struct {
 	/** @description The campaign batch id. Get it from get_sms_campaign_batches. */
 	// @ApiMember(Description="The campaign batch id. Get it from get_sms_campaign_batches.", IsRequired=true)
 	CampaignBatchId string `json:"campaignBatchId"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6854,9 +6933,9 @@ type GetPushCampaignAudienceCountRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The audience, in the same shape as CreatePushCampaignRequest.campaign. Template and send options are ignored.")
 	Campaign PushCampaignRequest `json:"campaign"`
-	/** @description Optional. When omitted, the default database integration for the request's environment is used. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Optional. When omitted, the default database integration for the request's environment is used.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6873,7 +6952,9 @@ type CreatePushCampaignRequest struct {
 	CodeMashRequestBase
 	// @DataMember
 	Campaign PushCampaignRequest `json:"campaign"`
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description Optional. true sends the campaign now (or at a campaignTime sooner than the review window). Without it, a campaign created by an AI tool must be scheduled at least 24 hours ahead for role-based / all-users / collection audiences and at least 1 hour ahead for direct recipient lists, or it is rejected with CM-ERRORS-CAMPAIGNS-017. Set it only when the user explicitly asked to send now. */
 	// @DataMember
@@ -6894,9 +6975,9 @@ type DeletePushCampaignRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The push campaign id to delete. Get it from get_push_campaigns.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Optional database integration id; omit to use the project's default. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Optional database integration id; omit to use the project's default.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6911,8 +6992,8 @@ type GetPushCampaign struct {
 	/** @description The campaign id. */
 	// @ApiMember(Description="The campaign id.")
 	Id string `json:"id"`
-	/** @description Optional database integration id; omit to use the project's default. */
-	// @ApiMember(Description="Optional database integration id; omit to use the project's default.")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6924,8 +7005,8 @@ func (GetPushCampaign) HttpMethod() string                          { return "GE
 // @Api(Description="Gets push campaigns")
 type GetPushCampaigns struct {
 	CodeMashListPaginationRequestBase
-	/** @description Optional database integration id; omit to use the project's default. */
-	// @ApiMember(Description="Optional database integration id; omit to use the project's default.")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description Optional: only campaigns built on this push template id. */
 	// @ApiMember(Description="Optional: only campaigns built on this push template id.")
@@ -6949,8 +7030,8 @@ type GetPushCampaignBatches struct {
 	/** @description The push campaign id to list batches for. Get it from get_push_campaigns. */
 	// @ApiMember(Description="The push campaign id to list batches for. Get it from get_push_campaigns.")
 	Id string `json:"id"`
-	/** @description Optional database integration id; omit to use the project's default. */
-	// @ApiMember(Description="Optional database integration id; omit to use the project's default.")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description Optional: only return the batch with this id. */
 	// @ApiMember(Description="Optional: only return the batch with this id.")
@@ -6974,8 +7055,8 @@ type GetPushCampaignBatchNotification struct {
 	/** @description The notification id within the batch. */
 	// @ApiMember(Description="The notification id within the batch.")
 	NotificationId string `json:"notificationId"`
-	/** @description Optional database integration id; omit to use the project's default. */
-	// @ApiMember(Description="Optional database integration id; omit to use the project's default.")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -6995,8 +7076,8 @@ type GetPushCampaignBatchNotifications struct {
 	/** @description The batch id to list notifications for. Get it from get_push_campaign_batches. */
 	// @ApiMember(Description="The batch id to list notifications for. Get it from get_push_campaign_batches.")
 	BatchId string `json:"batchId"`
-	/** @description Optional database integration id; omit to use the project's default. */
-	// @ApiMember(Description="Optional database integration id; omit to use the project's default.")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -7013,8 +7094,8 @@ type GetPushCampaignStatistics struct {
 	/** @description The push campaign id to get statistics for. Get it from get_push_campaigns. */
 	// @ApiMember(Description="The push campaign id to get statistics for. Get it from get_push_campaigns.")
 	Id string `json:"id"`
-	/** @description Optional database integration id; omit to use the project's default. */
-	// @ApiMember(Description="Optional database integration id; omit to use the project's default.")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -7050,9 +7131,9 @@ type RetryFailedPushNotificationsRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The campaign id. Get it from get_push_campaigns.", IsRequired=true)
 	Id string `json:"id"`
-	/** @description Optional. Omit to use the project default database integration (resolved per environment). */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Optional. Omit to use the project default database integration (resolved per environment).")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 	/** @description Your key for this request, at most 64 characters. The same key again returns the first answer and sends nothing; the same key with another body is refused (409). */
 	// @DataMember
@@ -7087,9 +7168,9 @@ type StopPushCampaignRequest struct {
 	// @DataMember
 	// @ApiMember(Description="The campaign id to stop.")
 	Id string `json:"id"`
-	/** @description Optional database integration id; omit to use the project's default. */
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
 	// @DataMember
-	// @ApiMember(Description="Optional database integration id; omit to use the project's default.")
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 
@@ -7107,8 +7188,8 @@ type GetPushCampaignMessagesRequest struct {
 	/** @description Optional: restrict results to this batch id. Get it from get_push_campaign_batches. */
 	// @ApiMember(Description="Optional: restrict results to this batch id. Get it from get_push_campaign_batches.")
 	CampaignBatchId string `json:"campaignBatchId"`
-	/** @description Optional database integration id; omit to use the project's default. */
-	// @ApiMember(Description="Optional database integration id; omit to use the project's default.")
+	/** @description Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one. */
+	// @ApiMember(Description="Optional. Leave it out to use the default database integration of the request's environment. Send an id (`int_…`) only to use another one.")
 	DatabaseIntegrationId *string `json:"databaseIntegrationId,omitempty"`
 }
 

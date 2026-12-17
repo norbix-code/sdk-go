@@ -1022,6 +1022,7 @@ type AuthDto struct {
 	Roles             []string            `json:"roles,omitempty"`
 	PushDevices       []string            `json:"pushDevices,omitempty"`
 	Tags              []string            `json:"tags,omitempty"`
+	Provider          string              `json:"provider,omitempty"`
 	Status            AuthStatus          `json:"status,omitempty"`
 	CreatedOn         string              `json:"createdOn,omitempty"`
 	ModifiedOn        string              `json:"modifiedOn,omitempty"`
@@ -1654,6 +1655,7 @@ type EmailCampaignDto struct {
 	ValidationIntegrationId string                            `json:"validationIntegrationId,omitempty"`
 	AttachmentFileIds       []string                          `json:"attachmentFileIds,omitempty"`
 	TestOfIntegrationId     string                            `json:"testOfIntegrationId,omitempty"`
+	TransactionalKind       string                            `json:"transactionalKind,omitempty"`
 	TemplateIsSystem        bool                              `json:"templateIsSystem"`
 }
 
@@ -1669,6 +1671,7 @@ type EmailCampaignListProjection struct {
 	CreatedOn           string              `json:"createdOn,omitempty"`
 	Outcome             *CampaignOutcomeDto `json:"outcome,omitempty"`
 	TestOfIntegrationId string              `json:"testOfIntegrationId,omitempty"`
+	TransactionalKind   string              `json:"transactionalKind,omitempty"`
 }
 
 // BatchStatusChangeEntryDto DTO.
@@ -1793,6 +1796,9 @@ type EmailCampaignBatchNotificationDto struct {
 	Content           *EmailMessageContentDto `json:"content,omitempty"`
 	Attachments       []*SentAttachmentDto    `json:"attachments,omitempty"`
 	TransactionalKind string                  `json:"transactionalKind,omitempty"`
+	TemplateId        string                  `json:"templateId,omitempty"`
+	TemplateName      string                  `json:"templateName,omitempty"`
+	Env               string                  `json:"env,omitempty"`
 }
 
 // CampaignStatsDto DTO.
@@ -3961,6 +3967,7 @@ type GetAllContacts struct {
 	Types         []string `json:"types,omitempty"`
 	RoleNames     []string `json:"roleNames,omitempty"`
 	Tags          []string `json:"tags,omitempty"`
+	Ids           []string `json:"ids,omitempty"`
 }
 
 // MergeContactsRequest DTO.
