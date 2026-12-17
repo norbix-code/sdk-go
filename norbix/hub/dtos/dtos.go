@@ -7072,6 +7072,14 @@ type MarketplaceListingProjection struct {
 	VideoUrl      string                          `json:"videoUrl,omitempty"`
 }
 
+// MarketplaceDiscoveryToolDto DTO.
+type MarketplaceDiscoveryToolDto struct {
+	Key         string `json:"key,omitempty"`
+	Name        string `json:"name,omitempty"`
+	Description string `json:"description,omitempty"`
+	ReadOnly    bool   `json:"readOnly"`
+}
+
 // MarketplaceAccessCustomPolicyDto DTO.
 type MarketplaceAccessCustomPolicyDto struct {
 	PolicyId    string  `json:"policyId,omitempty"`
@@ -7197,14 +7205,6 @@ type MarketplaceDiscoveryCategoryDto struct {
 	Listings    float64 `json:"listings,omitempty"`
 	Connected   float64 `json:"connected,omitempty"`
 	Ready       float64 `json:"ready,omitempty"`
-}
-
-// MarketplaceDiscoveryToolDto DTO.
-type MarketplaceDiscoveryToolDto struct {
-	Key         string `json:"key,omitempty"`
-	Name        string `json:"name,omitempty"`
-	Description string `json:"description,omitempty"`
-	ReadOnly    bool   `json:"readOnly"`
 }
 
 // MarketplaceDiscoveryItemDto DTO.
@@ -8469,36 +8469,37 @@ type AccountComplianceDto struct {
 
 // SupportCaseDto DTO.
 type SupportCaseDto struct {
-	ViewId               string                `json:"viewId,omitempty"`
-	AccountId            string                `json:"accountId,omitempty"`
-	ProjectId            string                `json:"projectId,omitempty"`
-	ReporterId           string                `json:"reporterId,omitempty"`
-	Kind                 SupportCaseKind       `json:"kind,omitempty"`
-	Severity             SupportCaseSeverity   `json:"severity,omitempty"`
-	Status               SupportCaseStatus     `json:"status,omitempty"`
-	CustomerStatus       SupportCustomerStatus `json:"customerStatus,omitempty"`
-	Subject              string                `json:"subject,omitempty"`
-	AffectedModule       string                `json:"affectedModule,omitempty"`
-	DeploymentMode       DeploymentMode        `json:"deploymentMode,omitempty"`
-	GatewayVersion       string                `json:"gatewayVersion,omitempty"`
-	Region               string                `json:"region,omitempty"`
-	PlanTier             string                `json:"planTier,omitempty"`
-	OpenedOn             float64               `json:"openedOn,omitempty"`
-	FirstResponseOn      *float64              `json:"firstResponseOn,omitempty"`
-	ResolvedOn           *float64              `json:"resolvedOn,omitempty"`
-	ClosedOn             *float64              `json:"closedOn,omitempty"`
-	Resolution           string                `json:"resolution,omitempty"`
-	AssigneeId           string                `json:"assigneeId,omitempty"`
-	AssigneeName         string                `json:"assigneeName,omitempty"`
-	Source               SupportCaseSource     `json:"source,omitempty"`
-	Automatic            bool                  `json:"automatic"`
-	ReportedBy           string                `json:"reportedBy,omitempty"`
-	MessageCount         float64               `json:"messageCount,omitempty"`
-	CountedMessageIds    []string              `json:"countedMessageIds,omitempty"`
-	LastMessageOn        *float64              `json:"lastMessageOn,omitempty"`
-	AttachmentCount      float64               `json:"attachmentCount,omitempty"`
-	AttachmentIds        []string              `json:"attachmentIds,omitempty"`
-	RemovedAttachmentIds []string              `json:"removedAttachmentIds,omitempty"`
+	ViewId                string                   `json:"viewId,omitempty"`
+	AccountId             string                   `json:"accountId,omitempty"`
+	ProjectId             string                   `json:"projectId,omitempty"`
+	ReporterId            string                   `json:"reporterId,omitempty"`
+	Kind                  SupportCaseKind          `json:"kind,omitempty"`
+	Severity              SupportCaseSeverity      `json:"severity,omitempty"`
+	Status                SupportCaseStatus        `json:"status,omitempty"`
+	CustomerStatus        SupportCustomerStatus    `json:"customerStatus,omitempty"`
+	Subject               string                   `json:"subject,omitempty"`
+	AffectedModule        string                   `json:"affectedModule,omitempty"`
+	DeploymentMode        DeploymentMode           `json:"deploymentMode,omitempty"`
+	GatewayVersion        string                   `json:"gatewayVersion,omitempty"`
+	Region                string                   `json:"region,omitempty"`
+	PlanTier              string                   `json:"planTier,omitempty"`
+	OpenedOn              float64                  `json:"openedOn,omitempty"`
+	FirstResponseOn       *float64                 `json:"firstResponseOn,omitempty"`
+	ResolvedOn            *float64                 `json:"resolvedOn,omitempty"`
+	ClosedOn              *float64                 `json:"closedOn,omitempty"`
+	Resolution            string                   `json:"resolution,omitempty"`
+	AssigneeId            string                   `json:"assigneeId,omitempty"`
+	AssigneeName          string                   `json:"assigneeName,omitempty"`
+	Source                SupportCaseSource        `json:"source,omitempty"`
+	Automatic             bool                     `json:"automatic"`
+	ReportedBy            string                   `json:"reportedBy,omitempty"`
+	MessageCount          float64                  `json:"messageCount,omitempty"`
+	CountedMessageIds     []string                 `json:"countedMessageIds,omitempty"`
+	LastMessageOn         *float64                 `json:"lastMessageOn,omitempty"`
+	LastMessageAuthorKind SupportMessageAuthorKind `json:"lastMessageAuthorKind,omitempty"`
+	AttachmentCount       float64                  `json:"attachmentCount,omitempty"`
+	AttachmentIds         []string                 `json:"attachmentIds,omitempty"`
+	RemovedAttachmentIds  []string                 `json:"removedAttachmentIds,omitempty"`
 }
 
 // SupportCaseMessageDto DTO.
@@ -8536,20 +8537,21 @@ type SupportCaseDetailDto struct {
 
 // SupportCaseListProjection DTO.
 type SupportCaseListProjection struct {
-	ViewId          string                `json:"viewId,omitempty"`
-	ProjectId       string                `json:"projectId,omitempty"`
-	ReporterId      string                `json:"reporterId,omitempty"`
-	Kind            SupportCaseKind       `json:"kind,omitempty"`
-	Severity        SupportCaseSeverity   `json:"severity,omitempty"`
-	Status          SupportCaseStatus     `json:"status,omitempty"`
-	CustomerStatus  SupportCustomerStatus `json:"customerStatus,omitempty"`
-	Subject         string                `json:"subject,omitempty"`
-	OpenedOn        float64               `json:"openedOn,omitempty"`
-	MessageCount    float64               `json:"messageCount,omitempty"`
-	LastMessageOn   *float64              `json:"lastMessageOn,omitempty"`
-	Source          SupportCaseSource     `json:"source,omitempty"`
-	Automatic       bool                  `json:"automatic"`
-	AttachmentCount float64               `json:"attachmentCount,omitempty"`
+	ViewId                string                   `json:"viewId,omitempty"`
+	ProjectId             string                   `json:"projectId,omitempty"`
+	ReporterId            string                   `json:"reporterId,omitempty"`
+	Kind                  SupportCaseKind          `json:"kind,omitempty"`
+	Severity              SupportCaseSeverity      `json:"severity,omitempty"`
+	Status                SupportCaseStatus        `json:"status,omitempty"`
+	CustomerStatus        SupportCustomerStatus    `json:"customerStatus,omitempty"`
+	Subject               string                   `json:"subject,omitempty"`
+	OpenedOn              float64                  `json:"openedOn,omitempty"`
+	MessageCount          float64                  `json:"messageCount,omitempty"`
+	LastMessageOn         *float64                 `json:"lastMessageOn,omitempty"`
+	LastMessageAuthorKind SupportMessageAuthorKind `json:"lastMessageAuthorKind,omitempty"`
+	Source                SupportCaseSource        `json:"source,omitempty"`
+	Automatic             bool                     `json:"automatic"`
+	AttachmentCount       float64                  `json:"attachmentCount,omitempty"`
 }
 
 // DiagnosticPackStepDescriptorDto DTO.
@@ -9767,6 +9769,14 @@ type GetMarketplaceTokensResponse struct {
 type GetMarketplaceListingsResponse struct {
 	ResponseBase
 	List PaginatedResponse[*MarketplaceListingProjection] `json:"list,omitempty"`
+}
+
+// GetMarketplaceListingToolsResponse DTO.
+type GetMarketplaceListingToolsResponse struct {
+	ResponseBase
+	Tools   []*MarketplaceDiscoveryToolDto `json:"tools,omitempty"`
+	Total   float64                        `json:"total,omitempty"`
+	HasMore bool                           `json:"hasMore"`
 }
 
 // GetMarketplaceIntegrationAccessResponse DTO.
@@ -13855,6 +13865,15 @@ type DisableCodeWorkflows struct {
 	CodeMashRequestBase
 }
 
+// GetMarketplaceListingTools DTO.
+type GetMarketplaceListingTools struct {
+	CodeMashRequestBase
+	ListingViewId string   `json:"listingViewId,omitempty"`
+	PageSize      *float64 `json:"pageSize,omitempty"`
+	StartingAfter string   `json:"startingAfter,omitempty"`
+	Prefix        string   `json:"prefix,omitempty"`
+}
+
 // InstallMarketplaceWorkflow DTO.
 type InstallMarketplaceWorkflow struct {
 	CodeMashRequestBase
@@ -15669,7 +15688,9 @@ type GetSupportCase struct {
 // GetSupportCases DTO.
 type GetSupportCases struct {
 	RequestBase
-	PagingArgs *PagingArgs `json:"pagingArgs,omitempty"`
+	PagingArgs    *PagingArgs `json:"pagingArgs,omitempty"`
+	ProjectId     string      `json:"projectId,omitempty"`
+	NeedsCustomer *bool       `json:"needsCustomer,omitempty"`
 }
 
 // OpenSupportCaseRequest DTO.
