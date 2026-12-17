@@ -8345,6 +8345,18 @@ type MarketplaceListingProjection struct {
 }
 
 // @DataContract
+type MarketplaceDiscoveryToolDto struct {
+	// @DataMember
+	Key string `json:"key"`
+	// @DataMember
+	Name *string `json:"name,omitempty"`
+	// @DataMember
+	Description *string `json:"description,omitempty"`
+	// @DataMember
+	ReadOnly bool `json:"readOnly,omitempty"`
+}
+
+// @DataContract
 type MarketplaceAccessCustomPolicyDto struct {
 	// @DataMember
 	PolicyId string `json:"policyId"`
@@ -8577,18 +8589,6 @@ const (
 	MarketplaceDiscoveryMissingSignIn                                  = "SignIn"
 	MarketplaceDiscoveryMissingValidation                              = "Validation"
 )
-
-// @DataContract
-type MarketplaceDiscoveryToolDto struct {
-	// @DataMember
-	Key string `json:"key"`
-	// @DataMember
-	Name *string `json:"name,omitempty"`
-	// @DataMember
-	Description *string `json:"description,omitempty"`
-	// @DataMember
-	ReadOnly bool `json:"readOnly,omitempty"`
-}
 
 // @DataContract
 type MarketplaceDiscoveryItemDto struct {
@@ -10564,6 +10564,15 @@ const (
 	SupportCaseSourceMcp                     = "Mcp"
 )
 
+type SupportMessageAuthorKind string
+
+const (
+	SupportMessageAuthorKindCustomer SupportMessageAuthorKind = "Customer"
+	SupportMessageAuthorKindStaff                             = "Staff"
+	SupportMessageAuthorKindAi                                = "Ai"
+	SupportMessageAuthorKindSystem                            = "System"
+)
+
 // @DataContract
 type SupportCaseDto struct {
 	// @DataMember
@@ -10621,21 +10630,14 @@ type SupportCaseDto struct {
 	// @DataMember
 	LastMessageOn *int64 `json:"lastMessageOn,omitempty"`
 	// @DataMember
+	LastMessageAuthorKind *SupportMessageAuthorKind `json:"lastMessageAuthorKind,omitempty"`
+	// @DataMember
 	AttachmentCount int `json:"attachmentCount,omitempty"`
 	// @DataMember
 	AttachmentIds []string `json:"attachmentIds,omitempty"`
 	// @DataMember
 	RemovedAttachmentIds []string `json:"removedAttachmentIds,omitempty"`
 }
-
-type SupportMessageAuthorKind string
-
-const (
-	SupportMessageAuthorKindCustomer SupportMessageAuthorKind = "Customer"
-	SupportMessageAuthorKindStaff                             = "Staff"
-	SupportMessageAuthorKindAi                                = "Ai"
-	SupportMessageAuthorKindSystem                            = "System"
-)
 
 // @DataContract
 type SupportCaseMessageDto struct {
@@ -10715,6 +10717,8 @@ type SupportCaseListProjection struct {
 	MessageCount int `json:"messageCount,omitempty"`
 	// @DataMember
 	LastMessageOn *int64 `json:"lastMessageOn,omitempty"`
+	// @DataMember
+	LastMessageAuthorKind *SupportMessageAuthorKind `json:"lastMessageAuthorKind,omitempty"`
 	// @DataMember
 	Source *SupportCaseSource `json:"source,omitempty"`
 	// @DataMember
@@ -11870,6 +11874,17 @@ type GetMarketplaceTokensResponse struct {
 type GetMarketplaceListingsResponse struct {
 	ResponseBase
 	List *PaginatedResponse[MarketplaceListingProjection] `json:"list,omitempty"`
+}
+
+// @DataContract
+type GetMarketplaceListingToolsResponse struct {
+	ResponseBase
+	// @DataMember
+	Tools IReadOnlyList[MarketplaceDiscoveryToolDto] `json:"tools"`
+	// @DataMember
+	Total int `json:"total,omitempty"`
+	// @DataMember
+	HasMore bool `json:"hasMore,omitempty"`
 }
 
 // @DataContract
@@ -18932,6 +18947,26 @@ type DisableCodeWorkflows struct {
 func (DisableCodeWorkflows) CreateResponse() (r EmptyResponse) { return }
 func (DisableCodeWorkflows) HttpMethod() string                { return "PUT" }
 
+// @Route("/{version}/code/marketplace/listings/{ListingViewId}/tools", "GET")
+type GetMarketplaceListingTools struct {
+	CodeMashRequestBase
+	/** @description Listing view id (ml_…), from get_marketplace_listings. */
+	// @ApiMember(Description="Listing view id (ml_…), from get_marketplace_listings.", IsRequired=true)
+	ListingViewId string `json:"listingViewId"`
+	/** @description Tools per page, 1 to 100 (default 25). */
+	// @ApiMember(Description="Tools per page, 1 to 100 (default 25).")
+	PageSize *int `json:"pageSize,omitempty"`
+	/** @description The key of the last tool of the previous page; empty for the first page. */
+	// @ApiMember(Description="The key of the last tool of the previous page; empty for the first page.")
+	StartingAfter *string `json:"startingAfter,omitempty"`
+	/** @description Only tools whose key or name starts with this text (any case), e.g. GMAIL_FETCH or send. */
+	// @ApiMember(Description="Only tools whose key or name starts with this text (any case), e.g. GMAIL_FETCH or send.")
+	Prefix *string `json:"prefix,omitempty"`
+}
+
+func (GetMarketplaceListingTools) CreateResponse() (r GetMarketplaceListingToolsResponse) { return }
+func (GetMarketplaceListingTools) HttpMethod() string                                     { return "GET" }
+
 // @Route("/{version}/code/marketplace/listings/{ListingViewId}/install-workflow", "POST")
 // @DataContract
 type InstallMarketplaceWorkflow struct {
@@ -22940,6 +22975,12 @@ func (GetSupportCase) HttpMethod() string                         { return "GET"
 type GetSupportCases struct {
 	RequestBase
 	PagingArgs *PagingArgs `json:"pagingArgs,omitempty"`
+	/** @description Only the cases of this project; empty = every case of the account */
+	// @ApiMember(Description="Only the cases of this project; empty = every case of the account")
+	ProjectId *string `json:"projectId,omitempty"`
+	/** @description Only the cases that wait for you: a question or reply from Norbix, or a solved case to confirm and close */
+	// @ApiMember(Description="Only the cases that wait for you: a question or reply from Norbix, or a solved case to confirm and close")
+	NeedsCustomer *bool `json:"needsCustomer,omitempty"`
 }
 
 func (GetSupportCases) CreateResponse() (r GetSupportCasesResponse) { return }
