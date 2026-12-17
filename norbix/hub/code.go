@@ -250,6 +250,27 @@ func (m *CodeModule) GetMarketplaceListingFunctionTokens(ctx context.Context, li
 	}, out)
 }
 
+// GetMarketplaceListingTools performs GET /{version}/code/marketplace/listings/{ListingViewId}/tools (scope: project).
+//
+// A listing's tools before any connection exists: a Composio listing's toolkit
+// tools or another listing's functions, sorted by key. req may carry pageSize
+// (1–100, default 25), startingAfter (the last key of the previous page) and
+// prefix (key or name, any case). Decode into dtos.GetMarketplaceListingToolsResponse
+// (Tools, Total, HasMore).
+func (m *CodeModule) GetMarketplaceListingTools(ctx context.Context, listingViewId string, req map[string]any, out any) error {
+	pathParams := map[string]string{
+		"ListingViewId": listingViewId,
+	}
+	return m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetHub,
+		Path:       "/{version}/code/marketplace/listings/{ListingViewId}/tools",
+		Method:     "GET",
+		PathParams: pathParams,
+		Body:       req,
+		Scope:      transport.ScopeProject,
+	}, out)
+}
+
 // GetMarketplaceIntegrations performs GET /{version}/code/marketplace/integrations (scope: project).
 func (m *CodeModule) GetMarketplaceIntegrations(ctx context.Context, req map[string]any, out any) error {
 	return m.t.Send(ctx, transport.Request{

@@ -159,15 +159,15 @@ func TestCodeFunctionEndpointsHitTheExpectedRoute(t *testing.T) {
 	}
 }
 
-// The Code module is 75 routes: the 10 integration ones the generator wrote,
-// the 31 marketplace ones (code_marketplace_test.go), the five
+// The Code module is 76 routes: the 10 integration ones the generator wrote,
+// the 32 marketplace ones (code_marketplace_test.go), the five
 // cloud-function ones above and the 29 workflow (beta) ones
 // (code_workflows_test.go), plus one helper that is not a route
 // (WaitForWorkflowRun, code_workflows.go). A route added to the gateway
 // without a method here, or a method added without a case, moves one of the
 // numbers.
 func TestCodeSurfaceSize(t *testing.T) {
-	const wantMethods = 77
+	const wantMethods = 78
 	if got := reflect.TypeOf(&CodeModule{}).NumMethod(); got != wantMethods {
 		t.Errorf("CodeModule method count: got %d want %d", got, wantMethods)
 	}
