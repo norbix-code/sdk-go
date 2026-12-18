@@ -402,6 +402,8 @@ const (
 	SystemEmailTemplateThemeText     SystemEmailTemplateTheme = "Text"
 	SystemEmailTemplateThemeBranded  SystemEmailTemplateTheme = "Branded"
 	SystemEmailTemplateThemeCreative SystemEmailTemplateTheme = "Creative"
+	SystemEmailTemplateThemeModern   SystemEmailTemplateTheme = "Modern"
+	SystemEmailTemplateThemeMidnight SystemEmailTemplateTheme = "Midnight"
 )
 
 // RespectTimeZoneSettings enum.
@@ -8199,7 +8201,9 @@ type EmailRecipientsDto struct {
 // EmailCampaignBatchDto DTO.
 type EmailCampaignBatchDto struct {
 	CampaignBatchDto
-	Recipients *EmailRecipientsDto `json:"recipients,omitempty"`
+	Recipients    *EmailRecipientsDto `json:"recipients,omitempty"`
+	MessageCount  *float64            `json:"messageCount,omitempty"`
+	LastMessageOn string              `json:"lastMessageOn,omitempty"`
 }
 
 // NotificationStatusChangeEntryDto DTO.

@@ -1669,6 +1669,8 @@ const (
 	SystemEmailTemplateThemeText     SystemEmailTemplateTheme = "Text"
 	SystemEmailTemplateThemeBranded                           = "Branded"
 	SystemEmailTemplateThemeCreative                          = "Creative"
+	SystemEmailTemplateThemeModern                            = "Modern"
+	SystemEmailTemplateThemeMidnight                          = "Midnight"
 )
 
 // @DataContract
@@ -1864,19 +1866,33 @@ type TriggerActionSmsDto struct {
 
 // @DataContract
 type SseDeliverySettingsDto struct {
+	/** @description Who receives the event. 'ToCurrentUser' (default): the user the event is about — in a trigger the user who caused the event; in a workflow step the trigger's user, else the workflow's execution identity (a run started by a queue, a schedule or another workflow has no signed-in user, so use ToSpecifiedUsers there). 'ToSpecifiedUsers': the users in userAuthIds. 'ToAll': every app user connected to the project's in-app channel (project:{projectId}:inapp), never stored in the bell. */
 	// @DataMember
+	// @ApiMember(Description="Who receives the event. 'ToCurrentUser' (default): the user the event is about — in a trigger the user who caused the event; in a workflow step the trigger's user, else the workflow's execution identity (a run started by a queue, a schedule or another workflow has no signed-in user, so use ToSpecifiedUsers there). 'ToSpecifiedUsers': the users in userAuthIds. 'ToAll': every app user connected to the project's in-app channel (project:{projectId}:inapp), never stored in the bell.")
 	Audience string `json:"audience"`
+	/** @description ToSpecifiedUsers only (required then): the users to reach, as user ids (usr_…). In a workflow step an entry may be a whole @Model.* binding — e.g. @Model.Request.userId or @Model.Steps.<id>.Output.userId — rendered when the step runs; a rendered value may be a comma list. A rendered value that is not a user id reaches no one and is listed in the step output's 'skipped'; when none is a user id the step fails (audience-invalid). */
 	// @DataMember
+	// @ApiMember(Description="ToSpecifiedUsers only (required then): the users to reach, as user ids (usr_…). In a workflow step an entry may be a whole @Model.* binding — e.g. @Model.Request.userId or @Model.Steps.<id>.Output.userId — rendered when the step runs; a rendered value may be a comma list. A rendered value that is not a user id reaches no one and is listed in the step output's 'skipped'; when none is a user id the step fails (audience-invalid).")
 	UserAuthIds []string `json:"userAuthIds,omitempty"`
+	/** @description The event name the app listens for (dotted, e.g. picture.progress). Default in a workflow step: workflow.step.{stepId}. The app receives it as the envelope's eventName (SDK: on("picture.progress", …)). */
 	// @DataMember
+	// @ApiMember(Description="The event name the app listens for (dotted, e.g. picture.progress). Default in a workflow step: workflow.step.{stepId}. The app receives it as the envelope's eventName (SDK: on(\"picture.progress\", …)).")
 	EventName *string `json:"eventName,omitempty"`
+	/** @description The payload's 'type' the app switches on. Default: event. */
 	// @DataMember
+	// @ApiMember(Description="The payload's 'type' the app switches on. Default: event.")
 	PayloadType *string `json:"payloadType,omitempty"`
+	/** @description Reserved: not applied yet. Put the values the app needs in mappedTokens. */
 	// @DataMember
+	// @ApiMember(Description="Reserved: not applied yet. Put the values the app needs in mappedTokens.")
 	PayloadTemplate *string `json:"payloadTemplate,omitempty"`
+	/** @description Also store the event in each recipient's notification inbox (the bell); the live copy then carries notificationId. Only for ToCurrentUser / ToSpecifiedUsers: a ToAll event is live only. Default false. */
 	// @DataMember
+	// @ApiMember(Description="Also store the event in each recipient's notification inbox (the bell); the live copy then carries notificationId. Only for ToCurrentUser / ToSpecifiedUsers: a ToAll event is live only. Default false.")
 	Persist bool `json:"persist,omitempty"`
+	/** @description The values sent to the app: each { key, value, resolver: "NotSet" } (resolver is required) becomes payload.data.<key>, as text. A value may hold @Model.* bindings (rendered when the step runs). What the app receives: { channel: 'inapp', eventName, projectId, notificationId (persist only), createdAtUtc, payload: { type, data } }; a workflow step's data also has workflowId, runId and stepId; a trigger's data has sourceEvent. */
 	// @DataMember
+	// @ApiMember(Description="The values sent to the app: each { key, value, resolver: \"NotSet\" } (resolver is required) becomes payload.data.<key>, as text. A value may hold @Model.* bindings (rendered when the step runs). What the app receives: { channel: 'inapp', eventName, projectId, notificationId (persist only), createdAtUtc, payload: { type, data } }; a workflow step's data also has workflowId, runId and stepId; a trigger's data has sourceEvent.")
 	MappedTokens []TokenMappingDto `json:"mappedTokens,omitempty"`
 }
 
@@ -10069,6 +10085,10 @@ type EmailCampaignBatchDto struct {
 	CampaignBatchDto
 	// @DataMember
 	Recipients *EmailRecipientsDto `json:"recipients,omitempty"`
+	// @DataMember
+	MessageCount *int64 `json:"messageCount,omitempty"`
+	// @DataMember
+	LastMessageOn *time.Time `json:"lastMessageOn,omitempty"`
 }
 
 type CampaignNotificationStatus string
