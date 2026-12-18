@@ -2088,6 +2088,10 @@ type EmailCampaignBatchDto struct {
 	CampaignBatchDto
 	// @DataMember
 	Recipients *EmailRecipientsDto `json:"recipients,omitempty"`
+	// @DataMember
+	MessageCount *int64 `json:"messageCount,omitempty"`
+	// @DataMember
+	LastMessageOn *time.Time `json:"lastMessageOn,omitempty"`
 }
 
 type CampaignNotificationStatus string
