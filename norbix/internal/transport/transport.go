@@ -56,8 +56,12 @@ var idempotentVerbs = map[string]bool{http.MethodGet: true, http.MethodDelete: t
 type Config struct {
 	APIKey      string
 	BearerToken string
-	ProjectID   string
-	AccountID   string
+	// KeyBlocked stops the API key from standing in for a missing bearer
+	// token. Set by a sign-out and for a function event's run-as client;
+	// cleared by SetAPIKey. Guarded by Transport.mu.
+	KeyBlocked bool
+	ProjectID  string
+	AccountID  string
 
 	BaseURLAPI string
 	BaseURLHub string
@@ -103,11 +107,44 @@ func (t *Transport) BearerToken() string {
 	return t.Cfg.BearerToken
 }
 
-// SetBearerToken replaces the stored bearer token ("" clears it).
+// SetBearerToken replaces the stored bearer token ("" clears it). Clearing a
+// token the client held is a sign-out: from then on the API key is not used
+// either (see credentials), until SetAPIKey gives one again.
 func (t *Transport) SetBearerToken(token string) {
 	t.mu.Lock()
+	if token == "" && t.Cfg.BearerToken != "" {
+		t.Cfg.KeyBlocked = true
+	}
 	t.Cfg.BearerToken = token
 	t.mu.Unlock()
+}
+
+// SetAPIKey replaces the API key and allows it again after a sign-out.
+func (t *Transport) SetAPIKey(key string) {
+	t.mu.Lock()
+	t.Cfg.APIKey = key
+	t.Cfg.KeyBlocked = false
+	t.mu.Unlock()
+}
+
+// credentials returns what a call may send: the stored bearer token, and the
+// API key to use when there is no token. The key is "" for a client that
+// acts for a person whose token is gone (signed out, or a function event
+// without a run-as token): such a call must fail as not signed in, never run
+// with the server's key.
+func (t *Transport) credentials() (bearer, apiKey string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.Cfg.KeyBlocked {
+		return t.Cfg.BearerToken, ""
+	}
+	return t.Cfg.BearerToken, t.Cfg.APIKey
+}
+
+// HasCredentials reports whether a call would carry a token or a key.
+func (t *Transport) HasCredentials() bool {
+	bearer, key := t.credentials()
+	return bearer != "" || key != ""
 }
 
 // swapSessionToken applies the norbix-session-token answer header. sent is
@@ -267,11 +304,12 @@ func (t *Transport) requestHeaders(req Request, accept string) (headers map[stri
 	if req.Scope != ScopeUnauthenticated {
 		token := req.BearerToken
 		if token == "" {
-			token = t.BearerToken()
+			var apiKey string
+			token, apiKey = t.credentials()
 			sentToken = token
-		}
-		if token == "" {
-			token = t.Cfg.APIKey
+			if token == "" {
+				token = apiKey
+			}
 		}
 		if token == "" && req.Scope != ScopeOptional {
 			return nil, "", norbixerr.New(

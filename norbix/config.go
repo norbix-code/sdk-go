@@ -52,6 +52,11 @@ type Options struct {
 	// norbix-session-token answer header. Save the token here to keep the
 	// user signed in after a restart. Optional; an API key never triggers it.
 	OnSessionToken func(token string)
+
+	// runAsOnly marks the Options of a function event's run-as client
+	// (CodeFunctionEvent.ClientOptions): without a run-as token the client
+	// has no credentials at all, also when NORBIX_API_KEY is set.
+	runAsOnly bool
 }
 
 func env(key string) string { return os.Getenv(key) }
@@ -145,9 +150,14 @@ func buildConfig(o Options, clientName string) (*transport.Config, error) {
 		headers = map[string]string{}
 	}
 
+	bearer := o.BearerToken
+	if bearer == "" && !o.runAsOnly {
+		bearer = env("NORBIX_BEARER_TOKEN")
+	}
+
 	return &transport.Config{
 		APIKey:              firstNonEmpty(o.APIKey, env("NORBIX_API_KEY")),
-		BearerToken:         firstNonEmpty(o.BearerToken, env("NORBIX_BEARER_TOKEN")),
+		BearerToken:         bearer,
 		ProjectID:           projectID,
 		AccountID:           firstNonEmpty(o.AccountID, env("NORBIX_ACCOUNT_ID")),
 		BaseURLAPI:          baseAPI,
@@ -161,5 +171,6 @@ func buildConfig(o Options, clientName string) (*transport.Config, error) {
 		BaseURLHubIsDefault: hubIsDefault,
 		DefaultHeaders:      headers,
 		OnSessionToken:      o.OnSessionToken,
+		KeyBlocked:          o.runAsOnly,
 	}, nil
 }
