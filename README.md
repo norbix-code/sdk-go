@@ -308,6 +308,12 @@ type assertion, to read it.
 
 `c.Hub.Notifications.StopEmailCampaign`, `GetEmailDisableDependencies` and `CheckEmailIntegrationDomainHealth` cover the Email campaign, module and integration checks; `c.Hub.Email.GetEmailPreferencesByLink(ctx, map[string]any{"token": t}, &out)` reads the preferences behind a signed unsubscribe link and needs no API key. To read one campaign message use `GetEmailCampaignBatchNotification(ctx, campaignID, batchID, notificationID, …)` (the `…/messages/{id}` methods were removed with their gateway route).
 
+### Files: the biggest file a project accepts
+
+`c.Hub.Files.UpdateFilesMaxUploadSize(ctx, map[string]any{"maxUploadSizeMb": 1024}, nil)` sets it for the whole
+project, 1 to 5120 MB. A bigger upload is refused when it is committed. The current value is
+`dtos.ProjectDto.MaxUploadSizeMb`; none means 500.
+
 ### Email: know who clicked (click ids)
 
 `c.Hub.Notifications.UpdateEmailClickTracking(ctx, map[string]any{"enabled": true}, nil)` switches the
