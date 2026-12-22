@@ -381,10 +381,12 @@ func (e *CodeFunctionEvent) DecodeConfig(out any) error {
 // the bearer token from Context.RunAs (valid 15 minutes), the project,
 // account, environment and region of the event and the deployment's Hub and
 // API urls. Without a run-as token BearerToken is empty and the first call
-// fails with NORBIX_NOT_AUTHENTICATED.
+// fails with NORBIX_NOT_AUTHENTICATED: a client made from these Options never
+// uses NORBIX_API_KEY or NORBIX_BEARER_TOKEN from the function's environment.
 func (e *CodeFunctionEvent) ClientOptions() Options {
 	ctx := e.Context
 	opts := Options{
+		runAsOnly:  true,
 		ProjectID:  ctx.ProjectID,
 		AccountID:  ctx.AccountID,
 		Env:        ctx.Environment,

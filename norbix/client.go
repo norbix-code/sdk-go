@@ -47,17 +47,22 @@ type auth struct {
 	t *transport.Transport
 }
 
-// SetBearerToken sets the bearer token used for subsequent requests.
+// SetBearerToken sets the bearer token used for subsequent requests. Setting
+// "" on a client that holds a token is the same as Logout.
 func (a *auth) SetBearerToken(token string) { a.t.SetBearerToken(token) }
 
 // BearerToken returns the bearer token the client holds now ("" when none).
 // It changes when an answer carries a fresh one (see Options.OnSessionToken).
 func (a *auth) BearerToken() string { return a.t.BearerToken() }
 
-// SetAPIKey sets the API key used for subsequent requests.
-func (a *auth) SetAPIKey(key string) { a.t.Cfg.APIKey = key }
+// SetAPIKey sets the API key used for subsequent requests. After a sign-out
+// (Logout) it is what makes the client use a key again.
+func (a *auth) SetAPIKey(key string) { a.t.SetAPIKey(key) }
 
-// Logout clears the bearer token.
+// Logout clears the bearer token. A client that held a person's token does
+// not fall back to its API key (Options.APIKey or NORBIX_API_KEY): the next
+// call fails with NORBIX_NOT_AUTHENTICATED until Login, SetBearerToken or
+// SetAPIKey. A client that never held a token is not changed.
 func (a *auth) Logout() { a.t.SetBearerToken("") }
 
 // SetScope switches the project (and optionally account) for subsequent requests.
@@ -97,10 +102,9 @@ func (a *auth) SetRegion(region string) {
 // GetRegion returns the current Norbix region ("" when unset).
 func (a *auth) GetRegion() string { return a.t.Cfg.Region }
 
-// IsAuthenticated reports whether a bearer token or API key is configured.
-func (a *auth) IsAuthenticated() bool {
-	return a.t.BearerToken() != "" || a.t.Cfg.APIKey != ""
-}
+// IsAuthenticated reports whether the next call would carry a bearer token
+// or an API key. False after Logout on a client that held a person's token.
+func (a *auth) IsAuthenticated() bool { return a.t.HasCredentials() }
 
 // login performs the shared /auth POST and stores the returned bearer token.
 // rememberMe is always sent, true or false. The code of the second sign-in

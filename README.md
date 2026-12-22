@@ -86,6 +86,16 @@ c, _ := norbix.New(norbix.Options{
 - The swap happens only when the call sent the client's own bearer token. An
   API key, a per-call token or an empty header value changes nothing.
   `c.BearerToken()` returns the token the client holds now.
+- Signing out never turns a person's client into a server client. After
+  `c.Logout()` (or `c.SetBearerToken("")`) on a client that held a token, the
+  API key from `Options.APIKey` or `NORBIX_API_KEY` is not used: the next call
+  fails with `NORBIX_NOT_AUTHENTICATED` until `Login`, `SetBearerToken` or
+  `SetAPIKey`. Keep one client with the key for server work and make another
+  per person.
+- A client has no way to tell "no token given" from "an empty token given".
+  `norbix.New(norbix.Options{BearerToken: token})` with an empty `token` reads
+  `NORBIX_API_KEY` like any client without credentials. Check the token before
+  you build a client for a person.
 
 ### Client shapes
 
