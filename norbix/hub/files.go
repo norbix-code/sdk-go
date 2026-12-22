@@ -370,3 +370,18 @@ func (m *FilesModule) MakeFolderPrivate(ctx context.Context, req map[string]any,
 		Scope:      transport.ScopeProject,
 	}, out)
 }
+
+// UpdateFilesMaxUploadSize performs PATCH /{version}/files/settings/max-upload-size (scope: project).
+// Sets the biggest file the project accepts, for every environment. Body: `maxUploadSizeMb` (required, 1 to 5120).
+// A bigger upload is refused when it is committed (`CM-ERRORS-FILES-035`), and an import from a link stops at the limit.
+// The current value is `maxUploadSizeMb` on the project; none means 500. Answers an empty response.
+func (m *FilesModule) UpdateFilesMaxUploadSize(ctx context.Context, req map[string]any, out any) error {
+	return m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetHub,
+		Path:       "/{version}/files/settings/max-upload-size",
+		Method:     "PATCH",
+		PathParams: nil,
+		Body:       req,
+		Scope:      transport.ScopeProject,
+	}, out)
+}

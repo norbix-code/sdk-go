@@ -1837,6 +1837,7 @@ type GoogleInAppPaymentIntegrationRequest struct {
 	Provider                PaymentGatewayPlatform `json:"provider,omitempty"`
 	AuthMode                CloudAuthMode          `json:"authMode,omitempty"`
 	WebhookPackageName      string                 `json:"webhookPackageName,omitempty"`
+	PushServiceAccountEmail string                 `json:"pushServiceAccountEmail,omitempty"`
 	MerchantId              string                 `json:"merchantId,omitempty"`
 	MerchantName            string                 `json:"merchantName,omitempty"`
 	Gateway                 string                 `json:"gateway,omitempty"`
@@ -2944,16 +2945,17 @@ type AppleInAppPaymentIntegrationDto struct {
 // GoogleInAppPaymentIntegrationDto DTO.
 type GoogleInAppPaymentIntegrationDto struct {
 	PaymentsIntegrationDto
-	WebhookPackageName  string        `json:"webhookPackageName,omitempty"`
-	MerchantId          string        `json:"merchantId,omitempty"`
-	MerchantName        string        `json:"merchantName,omitempty"`
-	Gateway             string        `json:"gateway,omitempty"`
-	GatewayMerchantId   string        `json:"gatewayMerchantId,omitempty"`
-	AuthMode            CloudAuthMode `json:"authMode,omitempty"`
-	ProjectNumber       string        `json:"projectNumber,omitempty"`
-	PoolId              string        `json:"poolId,omitempty"`
-	ProviderId          string        `json:"providerId,omitempty"`
-	ServiceAccountEmail string        `json:"serviceAccountEmail,omitempty"`
+	WebhookPackageName      string        `json:"webhookPackageName,omitempty"`
+	PushServiceAccountEmail string        `json:"pushServiceAccountEmail,omitempty"`
+	MerchantId              string        `json:"merchantId,omitempty"`
+	MerchantName            string        `json:"merchantName,omitempty"`
+	Gateway                 string        `json:"gateway,omitempty"`
+	GatewayMerchantId       string        `json:"gatewayMerchantId,omitempty"`
+	AuthMode                CloudAuthMode `json:"authMode,omitempty"`
+	ProjectNumber           string        `json:"projectNumber,omitempty"`
+	PoolId                  string        `json:"poolId,omitempty"`
+	ProviderId              string        `json:"providerId,omitempty"`
+	ServiceAccountEmail     string        `json:"serviceAccountEmail,omitempty"`
 }
 
 // LemonSqueezyPaymentIntegrationDto DTO.
@@ -5826,6 +5828,7 @@ type ProjectDto struct {
 	NotificationSettings          *NotificationSettingsDto                  `json:"notificationSettings,omitempty"`
 	AllowedOrigins                []string                                  `json:"allowedOrigins,omitempty"`
 	EmailClickTracking            bool                                      `json:"emailClickTracking"`
+	MaxUploadSizeMb               *float64                                  `json:"maxUploadSizeMb,omitempty"`
 	EnvironmentAdminUrls          []*ProjectEnvironmentAdminUrlDto          `json:"environmentAdminUrls,omitempty"`
 	DefaultExecutionIdentities    []*ProjectEnvironmentExecutionIdentityDto `json:"defaultExecutionIdentities,omitempty"`
 	AdminPortalServiceUserId      string                                    `json:"adminPortalServiceUserId,omitempty"`
@@ -13279,6 +13282,12 @@ type GetFilesTriggers struct {
 // SaveFilesTrigger DTO.
 type SaveFilesTrigger struct {
 	SaveTrigger
+}
+
+// UpdateFilesMaxUploadSize DTO.
+type UpdateFilesMaxUploadSize struct {
+	CodeMashRequestBase
+	MaxUploadSizeMb float64 `json:"maxUploadSizeMb,omitempty"`
 }
 
 // DeleteFilesIntegrationRequest DTO.
