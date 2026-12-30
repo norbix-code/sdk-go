@@ -2567,13 +2567,6 @@ type PublicProjectConfigDto struct {
 	AiChat      PublicAiChatDto `json:"aiChat"`
 }
 
-type PublicLegalDocumentDto struct {
-	Kind      string  `json:"kind"`
-	Title     *string `json:"title,omitempty"`
-	Body      string  `json:"body"`
-	Available bool    `json:"available,omitempty"`
-}
-
 // @DataContract
 type IdResponse struct {
 	ResponseBase
@@ -3328,16 +3321,6 @@ type GetPublicProjectConfig struct {
 
 func (GetPublicProjectConfig) CreateResponse() (r PublicProjectConfigDto) { return }
 func (GetPublicProjectConfig) HttpMethod() string                         { return "GET" }
-
-// @Route("/{version}/public/projects/{ProjectId}/legal/{Kind}", "GET")
-type GetPublicProjectLegal struct {
-	RequestBase
-	ProjectId *string `json:"projectId,omitempty"`
-	Kind      *string `json:"kind,omitempty"`
-}
-
-func (GetPublicProjectLegal) CreateResponse() (r PublicLegalDocumentDto) { return }
-func (GetPublicProjectLegal) HttpMethod() string                         { return "GET" }
 
 /** @description Adds a file to one of the caller's own AI chats. */
 // @Route("/{version}/ai/chat/sessions/{SessionId}/attachments", "POST")

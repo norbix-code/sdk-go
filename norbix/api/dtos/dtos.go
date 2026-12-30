@@ -2033,14 +2033,6 @@ type PublicProjectConfigDto struct {
 	AiChat      *PublicAiChatDto `json:"aiChat,omitempty"`
 }
 
-// PublicLegalDocumentDto DTO.
-type PublicLegalDocumentDto struct {
-	Kind      string `json:"kind,omitempty"`
-	Title     string `json:"title,omitempty"`
-	Body      string `json:"body,omitempty"`
-	Available bool   `json:"available"`
-}
-
 // IdResponse DTO.
 type IdResponse struct {
 	ResponseBase
@@ -2829,13 +2821,6 @@ type GetPublicProjectConfig struct {
 	RequestBase
 	ProjectId string `json:"projectId,omitempty"`
 	Env       string `json:"env,omitempty"`
-}
-
-// GetPublicProjectLegal DTO.
-type GetPublicProjectLegal struct {
-	RequestBase
-	ProjectId string `json:"projectId,omitempty"`
-	Kind      string `json:"kind,omitempty"`
 }
 
 // UploadEndUserChatAttachmentRequest DTO.

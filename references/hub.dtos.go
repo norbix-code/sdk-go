@@ -6548,9 +6548,7 @@ type ProjectDto struct {
 	// @DataMember
 	AiChat *ProjectAiSettingsDto `json:"aiChat,omitempty"`
 	// @DataMember
-	LegalTermsMarkdown *string `json:"legalTermsMarkdown,omitempty"`
 	// @DataMember
-	LegalPrivacyMarkdown *string `json:"legalPrivacyMarkdown,omitempty"`
 	// @DataMember
 	Environments []string `json:"environments"`
 	// @DataMember
@@ -10924,13 +10922,6 @@ type PublicProjectConfigDto struct {
 	AiChat      PublicAiChatDto `json:"aiChat"`
 }
 
-type PublicLegalDocumentDto struct {
-	Kind      string  `json:"kind"`
-	Title     *string `json:"title,omitempty"`
-	Body      string  `json:"body"`
-	Available bool    `json:"available,omitempty"`
-}
-
 // @DataContract
 type CheckTriggerExecutionIdentityResponse struct {
 	ResponseBase
@@ -13775,16 +13766,6 @@ type GetPublicProjectConfig struct {
 func (GetPublicProjectConfig) CreateResponse() (r PublicProjectConfigDto) { return }
 func (GetPublicProjectConfig) HttpMethod() string                         { return "GET" }
 
-// @Route("/{version}/public/projects/{ProjectId}/legal/{Kind}", "GET")
-type GetPublicProjectLegal struct {
-	RequestBase
-	ProjectId *string `json:"projectId,omitempty"`
-	Kind      *string `json:"kind,omitempty"`
-}
-
-func (GetPublicProjectLegal) CreateResponse() (r PublicLegalDocumentDto) { return }
-func (GetPublicProjectLegal) HttpMethod() string                         { return "GET" }
-
 /** @description Check a trigger action's execution identity */
 // @Route("/{version}/triggers/execution-identity/check", "POST")
 // @Api(Description="Check a trigger action's execution identity")
@@ -14906,22 +14887,6 @@ type CheckProjectLanguages struct {
 
 func (CheckProjectLanguages) CreateResponse() (r CheckProjectLanguagesResponse) { return }
 func (CheckProjectLanguages) HttpMethod() string                                { return "POST" }
-
-/** @description Updates the project's public legal documents (Terms & Conditions, Privacy Policy) */
-// @Route("/{version}/account/projects/{projectId}/settings/legal", "PATCH")
-// @Api(Description="Updates the project's public legal documents (Terms & Conditions, Privacy Policy)")
-type UpdateProjectLegalDocuments struct {
-	CodeMashRequestBase
-	/** @description Terms & Conditions document, Markdown. Null/empty clears it. */
-	// @ApiMember(Description="Terms & Conditions document, Markdown. Null/empty clears it.")
-	TermsMarkdown *string `json:"termsMarkdown,omitempty"`
-	/** @description Privacy Policy document, Markdown. Null/empty clears it. */
-	// @ApiMember(Description="Privacy Policy document, Markdown. Null/empty clears it.")
-	PrivacyMarkdown *string `json:"privacyMarkdown,omitempty"`
-}
-
-func (UpdateProjectLegalDocuments) CreateResponse() (r EmptyResponse) { return }
-func (UpdateProjectLegalDocuments) HttpMethod() string                { return "PATCH" }
 
 /** @description Updates project marketing url */
 // @Route("/{version}/account/projects/{projectId}/settings/url", "PATCH")

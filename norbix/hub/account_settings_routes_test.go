@@ -15,7 +15,7 @@ import (
 
 // Every AccountModule route of matrix section 21 (Project settings): general
 // info, brand, access, regions, languages, the environment ladder, admin
-// portal, legal + expose switches, AI, termination and billing (the three
+// portal, AI, termination and billing (the three
 // EnvironmentsModule routes are in TestEnvironmentsModuleRoutes below, the
 // public API-host routes in norbix/api/public_test.go). The older tables of
 // these routes (account_project_test.go, account_ai_test.go) point both hosts
@@ -124,11 +124,6 @@ func accountSettingsCases() []accountSettingsCase {
 			func(ctx context.Context, m *AccountModule, req map[string]any) error {
 				return m.UpdateProjectAdminUrl(ctx, "pr_1", req, nil)
 			}, map[string]any{"url": "https://admin.example.com"}},
-		// Legal + expose switches
-		{"UpdateProjectLegalDocuments", http.MethodPatch, p + "/settings/legal", nil, map[string]any{"termsMarkdown": "# Terms", "privacyMarkdown": "# Privacy"},
-			func(ctx context.Context, m *AccountModule, req map[string]any) error {
-				return m.UpdateProjectLegalDocuments(ctx, "pr_1", req, nil)
-			}, map[string]any{"termsMarkdown": "# Terms", "privacyMarkdown": "# Privacy"}},
 		// AI settings
 		{"GetProjectAiSettings", http.MethodGet, p + "/ai/settings", nil, nil,
 			func(ctx context.Context, m *AccountModule, req map[string]any) error {
@@ -422,11 +417,11 @@ func TestEnvironmentsModuleRoutes(t *testing.T) {
 	}
 }
 
-// 52 AccountModule routes (55 Hub routes of the section minus the three
+// 51 AccountModule routes (54 Hub routes of the section minus the three
 // EnvironmentsModule ones); a changed count means a route arrived or left
 // untested.
 func TestAccountSettingsSurfaceSize(t *testing.T) {
-	const want = 52
+	const want = 51
 	if got := len(accountSettingsCases()); got != want {
 		t.Errorf("account settings endpoint count: got %d want %d", got, want)
 	}

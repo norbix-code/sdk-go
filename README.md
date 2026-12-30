@@ -1522,7 +1522,7 @@ and `client.Hub.Ai` (`GetEmbeddingIntegrations`,
 
 ## Module guides
 
-- [Account and projects](docs/hub/account.md) — project settings, CORS, legal
+- [Account and projects](docs/hub/account.md) — project settings, CORS
   documents, Admin Portal, public project config, project AI settings, AI
   service users, subscription bundles (`GetManagedServiceBundles`,
   `ChangeManagedServiceBundle`), discount codes (`CheckBundleDiscount`,

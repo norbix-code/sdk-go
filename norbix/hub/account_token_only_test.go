@@ -206,10 +206,6 @@ func tokenOnlyCases() []tokenOnlyCase {
 			func(ctx context.Context, h tokenOnlyHub) error {
 				return h.Account.UpdateProjectAdminUrl(ctx, "projectId_1", body, nil)
 			}},
-		{"UpdateProjectLegalDocuments", http.MethodPatch, "/v2/account/projects/projectId_1/settings/legal",
-			func(ctx context.Context, h tokenOnlyHub) error {
-				return h.Account.UpdateProjectLegalDocuments(ctx, "projectId_1", body, nil)
-			}},
 		{"AssignAdminPortalServiceUser", http.MethodPut, "/v2/account/projects/projectId_1/settings/admin-portal/service-user",
 			func(ctx context.Context, h tokenOnlyHub) error {
 				return h.Account.AssignAdminPortalServiceUser(ctx, "projectId_1", body, nil)

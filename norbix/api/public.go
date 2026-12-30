@@ -27,19 +27,6 @@ func (m *PublicModule) GetPublicProjectConfig(ctx context.Context, projectId str
 	}, out)
 }
 
-// GetPublicProjectLegal performs GET /{version}/public/projects/{ProjectId}/legal/{Kind} (scope: unauthenticated).
-// kind is "terms" or "privacy". The document is there once the project has
-// saved it (hub.AccountModule.UpdateProjectLegalDocuments).
-func (m *PublicModule) GetPublicProjectLegal(ctx context.Context, projectId string, kind string, out any) error {
-	return m.t.Send(ctx, transport.Request{
-		Target:     transport.TargetAPI,
-		Path:       "/{version}/public/projects/{ProjectId}/legal/{Kind}",
-		Method:     "GET",
-		PathParams: map[string]string{"ProjectId": projectId, "Kind": kind},
-		Scope:      transport.ScopeUnauthenticated,
-	}, out)
-}
-
 // GetPublicProjectBrandAsset performs GET /{version}/public/projects/{ProjectId}/brand/{Kind} (scope: unauthenticated).
 // kind is "logo" or "icon". The answer is the image itself, not a document:
 // pass a *[]byte as out. It is there once the project has a logo / icon;
