@@ -5834,8 +5834,6 @@ type ProjectDto struct {
 	AdminPortalServiceUserId      string                                    `json:"adminPortalServiceUserId,omitempty"`
 	MembershipAuthenticationFlows []*AuthenticationFlowSummaryDto           `json:"membershipAuthenticationFlows,omitempty"`
 	AiChat                        *ProjectAiSettingsDto                     `json:"aiChat,omitempty"`
-	LegalTermsMarkdown            string                                    `json:"legalTermsMarkdown,omitempty"`
-	LegalPrivacyMarkdown          string                                    `json:"legalPrivacyMarkdown,omitempty"`
 	Environments                  []string                                  `json:"environments,omitempty"`
 	EnvironmentRanks              map[string]float64                        `json:"environmentRanks,omitempty"`
 	Database                      *DatabaseDto                              `json:"database,omitempty"`
@@ -8738,14 +8736,6 @@ type PublicProjectConfigDto struct {
 	AiChat      *PublicAiChatDto `json:"aiChat,omitempty"`
 }
 
-// PublicLegalDocumentDto DTO.
-type PublicLegalDocumentDto struct {
-	Kind      string `json:"kind,omitempty"`
-	Title     string `json:"title,omitempty"`
-	Body      string `json:"body,omitempty"`
-	Available bool   `json:"available"`
-}
-
 // CheckTriggerExecutionIdentityResponse DTO.
 type CheckTriggerExecutionIdentityResponse struct {
 	ResponseBase
@@ -11516,13 +11506,6 @@ type GetPublicProjectConfig struct {
 	Env       string `json:"env,omitempty"`
 }
 
-// GetPublicProjectLegal DTO.
-type GetPublicProjectLegal struct {
-	RequestBase
-	ProjectId string `json:"projectId,omitempty"`
-	Kind      string `json:"kind,omitempty"`
-}
-
 // CheckTriggerExecutionIdentityRequest DTO.
 type CheckTriggerExecutionIdentityRequest struct {
 	CodeMashRequestBase
@@ -12028,13 +12011,6 @@ type CheckProjectLanguages struct {
 	CodeMashRequestBase
 	DefaultLanguage string   `json:"defaultLanguage,omitempty"`
 	Languages       []string `json:"languages,omitempty"`
-}
-
-// UpdateProjectLegalDocuments DTO.
-type UpdateProjectLegalDocuments struct {
-	CodeMashRequestBase
-	TermsMarkdown   string `json:"termsMarkdown,omitempty"`
-	PrivacyMarkdown string `json:"privacyMarkdown,omitempty"`
 }
 
 // UpdateProjectUrl DTO.

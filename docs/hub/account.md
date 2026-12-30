@@ -4,7 +4,7 @@
 
 The project endpoints on the Hub, and the `hub.AccountModule` method that
 calls each one: create and read projects, project settings (name, brand,
-CORS, languages, regions, legal documents), the Admin Portal, project AI
+CORS, languages, regions), the Admin Portal, project AI
 settings, AI service users, the subscription bundles, discount codes, trial
 limits and Flex clusters, and
 the developer MCP endpoint. The two public
@@ -113,7 +113,6 @@ All are `PATCH /account/projects/{projectId}/settings/<segment>`, scope project.
 | `UpdateProjectRegions` | `regions` |
 | `UpdateProjectAllowedOrigins` | `origins` (CORS) |
 | `UpdateProjectAdminUrl` | `admin-url` |
-| `UpdateProjectLegalDocuments` | `legal` |
 
 ### Check template languages
 
@@ -143,21 +142,6 @@ err := client.Hub.Account.UpdateProjectAllowedOrigins(ctx, "proj_123", map[strin
 }, nil)
 ```
 
-### Legal documents
-
-Save the Terms and Privacy Policy as Markdown. A saved document is public:
-anyone can read it without signing in:
-
-```go
-_ = client.Hub.Account.UpdateProjectLegalDocuments(ctx, "proj_123", map[string]any{
-    "termsMarkdown":   "# Terms\n...",
-    "privacyMarkdown": "# Privacy\n...",
-}, nil)
-
-var terms map[string]any
-_ = client.API.Public.GetPublicProjectLegal(ctx, "proj_123", "terms", &terms)
-```
-
 ### What the public Admin Portal config shows
 
 `api.PublicModule.GetPublicProjectConfig` (no sign-in) always returns the brand
@@ -180,7 +164,6 @@ document, not an error.
 | method | verb | path |
 |---|---|---|
 | `GetPublicProjectConfig(ctx, projectId, out)` | `GET` | `/public/projects/{ProjectId}/config` |
-| `GetPublicProjectLegal(ctx, projectId, kind, out)` | `GET` | `/public/projects/{ProjectId}/legal/{Kind}` (`terms` or `privacy`) |
 | `GetPublicProjectBrandAsset(ctx, projectId, kind, out)` | `GET` | `/public/projects/{ProjectId}/brand/{Kind}` (`logo` or `icon`) |
 
 The brand asset answers the image itself: pass a `*[]byte` as `out`. It is

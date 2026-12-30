@@ -865,20 +865,6 @@ func (m *AccountModule) UpdateProjectAdminUrl(ctx context.Context, projectId str
 	}, out)
 }
 
-// UpdateProjectLegalDocuments performs PATCH /{version}/account/projects/{projectId}/settings/legal (scope: project).
-// It saves the project's Terms and Privacy Policy as Markdown; an empty value
-// clears that document.
-func (m *AccountModule) UpdateProjectLegalDocuments(ctx context.Context, projectId string, req map[string]any, out any) error {
-	return m.t.Send(ctx, transport.Request{
-		Target:     transport.TargetHub,
-		Path:       "/{version}/account/projects/{projectId}/settings/legal",
-		Method:     "PATCH",
-		PathParams: map[string]string{"projectId": projectId},
-		Body:       req,
-		Scope:      transport.ScopeProject,
-	}, out)
-}
-
 // AssignAdminPortalServiceUser performs PUT /{version}/account/projects/{projectId}/settings/admin-portal/service-user (scope: project).
 // It makes an existing service user the project's Admin Portal service user.
 func (m *AccountModule) AssignAdminPortalServiceUser(ctx context.Context, projectId string, req map[string]any, out any) error {

@@ -28,10 +28,6 @@ func publicCases() []publicCase {
 			func(ctx context.Context, m *PublicModule, out any) error {
 				return m.GetPublicProjectConfig(ctx, "proj_9", out)
 			}},
-		{"GetPublicProjectLegal", http.MethodGet, "/v2/public/projects/proj_9/legal/terms",
-			func(ctx context.Context, m *PublicModule, out any) error {
-				return m.GetPublicProjectLegal(ctx, "proj_9", "terms", out)
-			}},
 	}
 }
 
@@ -122,14 +118,14 @@ func TestGetPublicProjectBrandAssetReturnsTheImageBytes(t *testing.T) {
 	}
 }
 
-// The public surface is 3 routes: the two JSON cases above and the brand
-// asset in its own test. A changed method count means a route arrived or left
+// The public surface is 2 routes: the JSON case above and the brand asset in
+// its own test. A changed method count means a route arrived or left
 // untested.
 func TestPublicSurfaceSize(t *testing.T) {
-	if got := len(publicCases()); got != 2 {
-		t.Errorf("public JSON endpoint count: got %d want 2", got)
+	if got := len(publicCases()); got != 1 {
+		t.Errorf("public JSON endpoint count: got %d want 1", got)
 	}
-	if got := reflect.TypeOf(&PublicModule{}).NumMethod(); got != 3 {
-		t.Errorf("PublicModule method count: got %d want 3", got)
+	if got := reflect.TypeOf(&PublicModule{}).NumMethod(); got != 2 {
+		t.Errorf("PublicModule method count: got %d want 2", got)
 	}
 }

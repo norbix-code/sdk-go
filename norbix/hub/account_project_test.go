@@ -113,10 +113,6 @@ func projectCases() []projectCase {
 			func(ctx context.Context, m *AccountModule) error {
 				return m.UpdateProjectAdminUrl(ctx, "projectId_1", body, nil)
 			}},
-		{"UpdateProjectLegalDocuments", http.MethodPatch, "/v2/account/projects/projectId_1/settings/legal", "project",
-			func(ctx context.Context, m *AccountModule) error {
-				return m.UpdateProjectLegalDocuments(ctx, "projectId_1", body, nil)
-			}},
 		{"AssignAdminPortalServiceUser", http.MethodPut, "/v2/account/projects/projectId_1/settings/admin-portal/service-user", "project",
 			func(ctx context.Context, m *AccountModule) error {
 				return m.AssignAdminPortalServiceUser(ctx, "projectId_1", body, nil)
@@ -279,10 +275,10 @@ func TestMcpSendsSessionHeaderAndJsonRpcBody(t *testing.T) {
 	}
 }
 
-// The Project-module surface tested here is 31 routes; a changed count
+// The Project-module surface tested here is 30 routes; a changed count
 // means a route arrived or left untested.
 func TestProjectSurfaceSize(t *testing.T) {
-	const want = 31
+	const want = 30
 	if got := len(projectCases()); got != want {
 		t.Errorf("project endpoint count: got %d want %d", got, want)
 	}
