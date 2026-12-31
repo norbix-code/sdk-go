@@ -9,9 +9,11 @@ import (
 	"errors"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/norbix-code/sdk-go/v2/norbix/api/dtos"
+	norbixerr "github.com/norbix-code/sdk-go/v2/norbix/errors"
 	"github.com/norbix-code/sdk-go/v2/norbix/internal/transport"
 )
 
@@ -128,13 +130,28 @@ func (m *MembershipModule) BeginSocialSignIn(provider, returnURL string) (Social
 }
 
 // SocialSignInReturn is what the gateway put on the return URL of a social
-// sign-in or a link: ?code=…&provider=…[&intent=link], or ?error=….
+// sign-in or a link: ?code=…&provider=…[&intent=link], ?error=…, or the merge
+// step ?error=merge_required&provider=…&ticket=…&email=….
 type SocialSignInReturn struct {
 	Code     string
 	Provider string
 	// IsLink is true for intent=link (a link identity return).
 	IsLink bool
 	Error  string
+	// Ticket and Email come with error=merge_required: the merge ticket (5
+	// minutes, 5 password tries) and the masked e-mail of the password
+	// account ("o***@example.com"). See MergeRequired.
+	Ticket string
+	Email  string
+}
+
+// MergeRequired reports whether the return is the merge step of a social
+// sign-in: error=merge_required with a ticket. A trusted provider proved an
+// e-mail that a password account of this project never verified; ask for
+// that account's password and call MergeSocialSignIn with the ticket (and the
+// PKCE verifier the sign-in started with).
+func (r SocialSignInReturn) MergeRequired() bool {
+	return r.Error == "merge_required" && r.Ticket != ""
 }
 
 // ParseSocialSignInReturn reads a return URL, or only its query (with or
@@ -166,11 +183,14 @@ func ParseSocialSignInReturn(returnURLOrQuery string) SocialSignInReturn {
 		Provider: first("provider"),
 		IsLink:   first("intent") == "link",
 		Error:    first("error"),
+		Ticket:   first("ticket"),
+		Email:    first("email"),
 	}
 }
 
 // SocialSignInResult is the outcome of CompleteSocialSignIn: exactly one of
-// Token (signed in), LinkCode (a link return) or Error is set.
+// Token (signed in), LinkCode (a link return) or Error is set; with Error
+// "merge_required" Merge is set too.
 type SocialSignInResult struct {
 	// Provider is the provider the return names.
 	Provider string
@@ -181,16 +201,204 @@ type SocialSignInResult struct {
 	// as the signed-in user with LinkIdentity. No call was made.
 	LinkCode string
 	// Error is the return's error value (access_denied, email_in_use,
-	// state_mismatch, …) or "no_code". No call was made.
+	// merge_required, state_mismatch, …) or "no_code". No call was made.
 	Error string
+	// Merge is the merge step (Error "merge_required" with a ticket): the
+	// ticket, the masked e-mail and the PKCE verifier this call was given,
+	// ready for MergeSocialSignIn once the person typed the password. Nil
+	// otherwise. No call was made.
+	Merge *SocialMergeRequired
 }
 
 // SignedIn reports whether the exchange gave a token.
 func (r SocialSignInResult) SignedIn() bool { return r.Token != nil }
 
+// MergeRequired reports whether the sign-in stopped at the merge step (Merge
+// is set).
+func (r SocialSignInResult) MergeRequired() bool { return r.Merge != nil }
+
+// SocialMergeRequired is the merge step of a social sign-in: a trusted
+// provider (Google, Apple, Facebook, GitHub) proved an e-mail that a password
+// account of the project never verified. The gateway answers merge_required
+// with a short-lived ticket instead of email_in_use; the app asks for that
+// account's password once and calls MergeSocialSignIn — the e-mail is marked
+// verified, the provider is linked and the person is signed in.
+//
+// It comes from a web return (CompleteSocialSignIn → Result.Merge, with the
+// kept CodeVerifier) or from the error of SignInWithIdToken (MergeRequiredOf,
+// with the gateway's Message and NextStep).
+type SocialMergeRequired struct {
+	// Provider is the provider that proved the e-mail (google, apple,
+	// facebook or github).
+	Provider string
+	// Ticket is the merge ticket: 5 minutes, 5 password tries, one provider.
+	// Keep it server-side with the verifier; never put it in a URL you render.
+	Ticket string
+	// Email is the masked e-mail of the password account ("o***@example.com"),
+	// to show on the password screen.
+	Email string
+	// CodeVerifier is the PKCE verifier the web sign-in started with
+	// (CompleteSocialSignIn hands it back); send it on the merge. "" for a
+	// native ID-token sign-in, which has none.
+	CodeVerifier string
+	// Message and NextStep are the gateway's words (an error answer only;
+	// empty on a web return).
+	Message  string
+	NextStep string
+}
+
+// MergeSocialSignInInput is what the merge step needs: the ticket of the
+// merge_required answer, the password the person typed, the PKCE verifier of
+// a web start (none for an ID-token sign-in) and, optionally, how the sign-in
+// ends.
+type MergeSocialSignInInput struct {
+	// Ticket is SocialMergeRequired.Ticket (context.Ticket, or ticket= on the
+	// return page).
+	Ticket string
+	// Password is the existing account's password. The SDK never keeps it.
+	Password string
+	// CodeVerifier is the verifier the web sign-in started with
+	// (SocialMergeRequired.CodeVerifier). Required when the start had a
+	// codeChallenge; leave it "" for a native ID-token sign-in. A wrong or
+	// missing one spends the ticket (CM-ERRORS-MEMBERSHIP-070).
+	CodeVerifier string
+	// Mode is how the sign-in ends, as on the exchange: "" or "token" (the
+	// bearer token), "session" (a server session, SessionId in the answer) or
+	// "browserSession" (the session as this browser's cookie).
+	Mode string
+}
+
+// MergeSocialSignIn finishes a social sign-in that stopped at the merge step
+// (CompleteSocialSignIn → Result.Merge, or MergeRequiredOf on the error of
+// SignInWithIdToken): POST …/membership/auth/social/{provider}/merge with the
+// ticket, the password of the existing account and the PKCE verifier of a web
+// start. Norbix checks the password (5 tries per ticket, each one counts
+// toward the account's lockout too), marks the e-mail verified, links the
+// provider and answers the same token as the exchange: BearerToken, UserId,
+// DisplayName, ExpiresAt, Meta["credentialVersion"] (SessionId for mode
+// session). Sends no credentials. provider is the one of the merge_required
+// answer (google, apple, facebook or github).
+//
+// Errors (*errors.Error, package norbix/errors): CodeSocialMergeWrongPassword
+// (401; MergeAttemptsLeft reads the tries left), CodeSocialMergeTicketInvalid
+// (400; start the sign-in again), CM-ERRORS-MEMBERSHIP-054 (account_locked,
+// user_blocked), -065 (bad mode; the ticket is not touched). An older
+// gateway has no merge route (404) and still answers email_in_use.
+func (m *MembershipModule) MergeSocialSignIn(ctx context.Context, provider string, in MergeSocialSignInInput) (*dtos.SocialSignInTokenResponse, error) {
+	if in.Ticket == "" || in.Password == "" {
+		return nil, errors.New("norbix: MergeSocialSignIn needs the Ticket of the merge_required answer and the account's Password")
+	}
+	req := map[string]any{"ticket": in.Ticket, "password": in.Password}
+	if in.CodeVerifier != "" {
+		req["codeVerifier"] = in.CodeVerifier
+	}
+	if in.Mode != "" {
+		req["mode"] = in.Mode
+	}
+	var token dtos.SocialSignInTokenResponse
+	err := m.t.Send(ctx, transport.Request{
+		Target:     transport.TargetAPI,
+		Path:       "/{version}/membership/auth/social/{Provider}/merge",
+		Method:     "POST",
+		PathParams: map[string]string{"Provider": provider},
+		Body:       req,
+		Scope:      transport.ScopeUnauthenticated,
+	}, &token)
+	if err != nil {
+		return nil, err
+	}
+	return &token, nil
+}
+
+// MergeRequiredOf reads the merge step out of an error of SignInWithIdToken
+// (HTTP 409, CM-ERRORS-MEMBERSHIP-068 with a ticket): the provider, the
+// ticket, the masked e-mail, and the gateway's Message and NextStep. ok is
+// false for every other error (email_in_use, a wrong token, a network
+// failure, nil) and for a 068 that carries no ticket. CodeVerifier is left ""
+// — a native sign-in has none; a web return comes through
+// CompleteSocialSignIn instead (the exchange never answers 068: the web
+// sign-in gets merge_required on the return page). It sees through wrapped
+// errors.
+func MergeRequiredOf(err error) (merge *SocialMergeRequired, ok bool) {
+	item, found := gatewayErrorItem(err, norbixerr.CodeSocialMergeRequired)
+	if !found {
+		return nil, false
+	}
+	ticket := contextString(item.Context, "Ticket")
+	if ticket == "" {
+		return nil, false
+	}
+	return &SocialMergeRequired{
+		Provider: contextString(item.Context, "Provider"),
+		Ticket:   ticket,
+		Email:    contextString(item.Context, "Email"),
+		Message:  item.Message,
+		NextStep: contextString(item.Context, "NextStep"),
+	}, true
+}
+
+// MergeAttemptsLeft reads the tries left out of a wrong-password error of
+// MergeSocialSignIn (HTTP 401, CM-ERRORS-MEMBERSHIP-069): 4 … 0; at 0 the
+// ticket is spent and the sign-in must start again. ok is false for every
+// other error. It sees through wrapped errors.
+func MergeAttemptsLeft(err error) (left int, ok bool) {
+	item, found := gatewayErrorItem(err, norbixerr.CodeSocialMergeWrongPassword)
+	if !found {
+		return 0, false
+	}
+	switch v := item.Context["AttemptsLeft"].(type) {
+	case string:
+		n, convErr := strconv.Atoi(strings.TrimSpace(v))
+		if convErr != nil {
+			return 0, true
+		}
+		return n, true
+	case float64:
+		return int(v), true
+	}
+	return 0, true
+}
+
+// gatewayErrorItem finds the gateway error with code in err (*errors.Error,
+// also through its typed wrappers): the entry of its error list that carries
+// the code, or, when the list has none but the error's own Code is it, an
+// entry made of the error's Code and Message (no context).
+func gatewayErrorItem(err error, code string) (norbixerr.Item, bool) {
+	var base *norbixerr.Error
+	if !errors.As(err, &base) || base == nil {
+		return norbixerr.Item{}, false
+	}
+	for _, item := range base.Errors {
+		if item.ErrorCode == code {
+			return item, true
+		}
+	}
+	if base.Code == code {
+		return norbixerr.Item{ErrorCode: code, Message: base.Message}, true
+	}
+	return norbixerr.Item{}, false
+}
+
+// contextString reads a text value of an error's context, by the gateway's
+// key (PascalCase) or its camelCase spelling.
+func contextString(ctx map[string]any, key string) string {
+	if ctx == nil {
+		return ""
+	}
+	for _, k := range []string{key, strings.ToLower(key[:1]) + key[1:]} {
+		if s, ok := ctx[k].(string); ok {
+			return s
+		}
+	}
+	return ""
+}
+
 // CompleteSocialSignIn finishes a social sign-in on the return page. It reads
 // code, provider, intent and error from the return URL (or only its query):
 //
+//   - error=merge_required&ticket=… → Result.Error "merge_required" and
+//     Result.Merge (ticket, masked e-mail, this codeVerifier), no call: ask
+//     for the password and call MergeSocialSignIn;
 //   - error=… → Result.Error, no call;
 //   - intent=link → Result.LinkCode, no call (finish it with LinkIdentity);
 //   - a code → one ExchangeSocialSignInCode (no credentials) → Result.Token;
@@ -208,6 +416,10 @@ func (m *MembershipModule) CompleteSocialSignIn(ctx context.Context, returnURLOr
 		name = provider
 	}
 	switch {
+	case back.MergeRequired():
+		return SocialSignInResult{Provider: name, Error: back.Error, Merge: &SocialMergeRequired{
+			Provider: name, Ticket: back.Ticket, Email: back.Email, CodeVerifier: codeVerifier,
+		}}, nil
 	case back.Error != "":
 		return SocialSignInResult{Provider: name, Error: back.Error}, nil
 	case back.Code == "":

@@ -43,6 +43,26 @@ const (
 	CodeWorkflowRunMissing = "NORBIX_WORKFLOW_RUN_MISSING"
 )
 
+// The gateway's codes of the merge step of a social sign-in: a trusted
+// provider (Google, Apple, Facebook, GitHub) proved an e-mail that a password
+// account never verified, so the person proves that account's password once
+// and the two are joined (api.MergeRequiredOf, MembershipModule.MergeSocialSignIn).
+const (
+	// CodeSocialMergeRequired: HTTP 409 from the id-token route. context:
+	// Reason "merge_required", NextStep, Provider, Email (masked), Ticket (5
+	// minutes, 5 password tries). A web sign-in gets it on the return page
+	// instead: ?error=merge_required&provider=…&ticket=…&email=….
+	CodeSocialMergeRequired = "CM-ERRORS-MEMBERSHIP-068"
+	// CodeSocialMergeWrongPassword: HTTP 401 from the merge route. context:
+	// Reason "wrong_password", AttemptsLeft ("4" … "0"; at 0 the ticket is
+	// spent). Each try also counts toward the account's own lockout.
+	CodeSocialMergeWrongPassword = "CM-ERRORS-MEMBERSHIP-069"
+	// CodeSocialMergeTicketInvalid: HTTP 400 from the merge route. context:
+	// Reason "ticket_invalid" (unknown, spent, expired, another provider, or a
+	// wrong / missing codeVerifier, which spends it). Start the sign-in again.
+	CodeSocialMergeTicketInvalid = "CM-ERRORS-MEMBERSHIP-070"
+)
+
 // CodeEmailNotVerified is the gateway's code for a password sign-in refused
 // (HTTP 401) because the login's e-mail address is not verified yet, while the
 // project blocks sign-in until it is. Show "check your inbox" and offer
