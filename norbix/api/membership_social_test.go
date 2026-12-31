@@ -3,6 +3,8 @@ package api
 import (
 	"context"
 	"encoding/json"
+	stderrors "errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -11,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	norbixerr "github.com/norbix-code/sdk-go/v2/norbix/errors"
 	"github.com/norbix-code/sdk-go/v2/norbix/internal/transport"
 )
 
@@ -153,8 +156,14 @@ type exchangeCall struct {
 	body       map[string]any
 }
 
-// exchangeServer answers every call with answer and records each one.
+// exchangeServer answers every call with answer (HTTP 200) and records each one.
 func exchangeServer(t *testing.T, answer string) (*MembershipModule, *[]exchangeCall) {
+	t.Helper()
+	return exchangeServerWithStatus(t, http.StatusOK, answer)
+}
+
+// exchangeServerWithStatus is exchangeServer with the gateway's HTTP status.
+func exchangeServerWithStatus(t *testing.T, status int, answer string) (*MembershipModule, *[]exchangeCall) {
 	t.Helper()
 	calls := &[]exchangeCall{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -162,6 +171,7 @@ func exchangeServer(t *testing.T, answer string) (*MembershipModule, *[]exchange
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		*calls = append(*calls, exchangeCall{path: r.URL.Path, auth: r.Header.Get("Authorization"), body: body})
 		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
 		_, _ = w.Write([]byte(answer))
 	}))
 	t.Cleanup(srv.Close)
@@ -396,5 +406,260 @@ func TestSignInWithIdTokenWithNoTokenFailsBeforeACall(t *testing.T) {
 	}
 	if len(*calls) != 0 {
 		t.Errorf("calls: %d", len(*calls))
+	}
+}
+
+// -- the merge step: a password account with the same e-mail -----------------
+//
+// A person signed up with e-mail + password in a project that does not verify
+// e-mails, then presses "Continue with Google" with the same e-mail. The
+// gateway answers merge_required with a 5-minute ticket (HTTP 409
+// CM-ERRORS-MEMBERSHIP-068 on the ID-token route; ?error=merge_required&ticket=…
+// on a web return page); the app asks for the password once and calls the
+// merge route, which signs the person in.
+
+// The gateway's own 409 answer of the ID-token route, as its endpoint test
+// verifies it (SocialSignInEndpointTests.IdToken_Answers_Merge_Required…).
+const mergeRequiredBody = `{"responseStatus":{"errorCode":"CM-ERRORS-MEMBERSHIP-068",` +
+	`"message":"This e-mail already has an account that signed up with a password and has not verified the e-mail. Enter that account's password to connect google to it.",` +
+	`"errors":[{"errorCode":"CM-ERRORS-MEMBERSHIP-068",` +
+	`"message":"This e-mail already has an account that signed up with a password and has not verified the e-mail. Enter that account's password to connect google to it.",` +
+	`"context":{"Reason":"merge_required",` +
+	`"NextStep":"Ask the person for the password of the existing account (o***@example.com), then call POST /v3/membership/auth/social/google/merge with { ticket, password } (and the codeVerifier when the sign-in started with a codeChallenge). The ticket lives 5 minutes and allows 5 password tries; the answer is the same as the exchange (bearerToken, userId, displayName).",` +
+	`"Provider":"google","Email":"o***@example.com","Ticket":"tck_merge_1"}}]}}`
+
+func mergeRefusalBody(code, reason string, extra string) string {
+	return fmt.Sprintf(`{"responseStatus":{"errorCode":%q,"message":"Refused.","errors":[{"errorCode":%q,"message":"Refused.",`+
+		`"context":{"Reason":%q,"NextStep":"Start the social sign-in again."%s}}]}}`, code, code, reason, extra)
+}
+
+func TestMergeSocialSignInPostsTheTicketPasswordAndVerifierWithNoCredentials(t *testing.T) {
+	m, calls := exchangeServer(t,
+		`{"bearerToken":"a.b.c","userId":"usr_1","displayName":"Owner Person","meta":{"credentialVersion":"2"}}`)
+
+	got, err := m.MergeSocialSignIn(context.Background(), "google", MergeSocialSignInInput{
+		Ticket: "tck_merge_1", Password: "book-club-1", CodeVerifier: testVerifier,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(*calls) != 1 {
+		t.Fatalf("calls: %d", len(*calls))
+	}
+	c := (*calls)[0]
+	if c.path != "/v3/membership/auth/social/google/merge" || c.auth != "" {
+		t.Errorf("path %q, Authorization %q", c.path, c.auth)
+	}
+	want := map[string]any{"ticket": "tck_merge_1", "password": "book-club-1", "codeVerifier": testVerifier}
+	if !reflect.DeepEqual(c.body, want) {
+		t.Errorf("body %#v", c.body)
+	}
+	if got.BearerToken != "a.b.c" || got.UserId != "usr_1" || got.DisplayName != "Owner Person" || got.Meta["credentialVersion"] != "2" {
+		t.Errorf("answer %#v", got)
+	}
+}
+
+func TestMergeSocialSignInLeavesOutAnEmptyVerifierAndSendsTheMode(t *testing.T) {
+	m, calls := exchangeServer(t, `{"sessionId":"sess_1","userId":"usr_1"}`)
+
+	got, err := m.MergeSocialSignIn(context.Background(), "apple", MergeSocialSignInInput{
+		Ticket: "tck_merge_1", Password: "book-club-1", Mode: "session",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(*calls) != 1 || (*calls)[0].path != "/v3/membership/auth/social/apple/merge" {
+		t.Fatalf("calls %#v", *calls)
+	}
+	want := map[string]any{"ticket": "tck_merge_1", "password": "book-club-1", "mode": "session"}
+	if !reflect.DeepEqual((*calls)[0].body, want) {
+		t.Errorf("body %#v", (*calls)[0].body)
+	}
+	if got.SessionId != "sess_1" || got.BearerToken != "" {
+		t.Errorf("answer %#v", got)
+	}
+}
+
+func TestMergeSocialSignInWithoutATicketOrAPasswordFailsBeforeACall(t *testing.T) {
+	m, calls := exchangeServer(t, `{}`)
+
+	for _, in := range []MergeSocialSignInInput{
+		{Password: "book-club-1"},
+		{Ticket: "tck_merge_1"},
+		{},
+	} {
+		if _, err := m.MergeSocialSignIn(context.Background(), "google", in); err == nil {
+			t.Errorf("%#v: want an error", in)
+		}
+	}
+	if len(*calls) != 0 {
+		t.Errorf("calls: %d", len(*calls))
+	}
+}
+
+func TestParseSocialSignInReturnReadsAMergeRequiredReturn(t *testing.T) {
+	got := ParseSocialSignInReturn(
+		"https://app.example.com/oauth/callback?error=merge_required&provider=google&ticket=tck_merge_1&email=o%2A%2A%2A%40example.com")
+	want := SocialSignInReturn{Error: "merge_required", Provider: "google", Ticket: "tck_merge_1", Email: "o***@example.com"}
+	if got != want {
+		t.Errorf("got  %#v\nwant %#v", got, want)
+	}
+	if !got.MergeRequired() {
+		t.Error("MergeRequired() must be true")
+	}
+	// merge_required without a ticket is just an error; a ticket without the
+	// error is not the merge step either.
+	for _, back := range []string{"?error=merge_required&provider=google", "?ticket=tck_merge_1&provider=google", "?error=email_in_use"} {
+		if ParseSocialSignInReturn(back).MergeRequired() {
+			t.Errorf("%q: MergeRequired() must be false", back)
+		}
+	}
+}
+
+func TestCompleteSocialSignInHandsBackTheVerifierOnAMergeRequiredReturnWithoutACall(t *testing.T) {
+	m, calls := exchangeServer(t, `{}`)
+
+	res, err := m.CompleteSocialSignIn(context.Background(),
+		"https://app.example.com/oauth/callback?error=merge_required&provider=google&ticket=tck_merge_1&email=o%2A%2A%2A%40example.com",
+		testVerifier, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(*calls) != 0 {
+		t.Fatalf("calls: %d, want none", len(*calls))
+	}
+	if res.Error != "merge_required" || res.SignedIn() || res.LinkCode != "" || res.Provider != "google" {
+		t.Errorf("result %#v", res)
+	}
+	if !res.MergeRequired() || res.Merge == nil {
+		t.Fatalf("Merge must be set: %#v", res)
+	}
+	want := SocialMergeRequired{Provider: "google", Ticket: "tck_merge_1", Email: "o***@example.com", CodeVerifier: testVerifier}
+	if *res.Merge != want {
+		t.Errorf("merge  %#v\nwant   %#v", *res.Merge, want)
+	}
+
+	// The password typed, the merge goes out with the ticket and that verifier.
+	m2, calls2 := exchangeServer(t, `{"bearerToken":"a.b.c","userId":"usr_1"}`)
+	token, err := m2.MergeSocialSignIn(context.Background(), res.Merge.Provider, MergeSocialSignInInput{
+		Ticket: res.Merge.Ticket, Password: "book-club-1", CodeVerifier: res.Merge.CodeVerifier,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantBody := map[string]any{"ticket": "tck_merge_1", "password": "book-club-1", "codeVerifier": testVerifier}
+	if len(*calls2) != 1 || !reflect.DeepEqual((*calls2)[0].body, wantBody) || token.BearerToken != "a.b.c" {
+		t.Errorf("calls %#v, token %#v", *calls2, token)
+	}
+}
+
+func TestCompleteSocialSignInStillReturnsAMergeRequiredWithoutATicketAsAnError(t *testing.T) {
+	m, calls := exchangeServer(t, `{}`)
+
+	res, err := m.CompleteSocialSignIn(context.Background(), "?error=merge_required&provider=google", testVerifier, "")
+	if err != nil || res.Error != "merge_required" || res.MergeRequired() || len(*calls) != 0 {
+		t.Errorf("result %#v, err %v, calls %d", res, err, len(*calls))
+	}
+}
+
+func TestMergeRequiredOfReadsTheGatewaysIdTokenAnswer(t *testing.T) {
+	m, calls := exchangeServerWithStatus(t, http.StatusConflict, mergeRequiredBody)
+
+	_, err := m.SignInWithIdToken(context.Background(), "google", IDTokenSignIn{IDToken: "h.p.s", RawNonce: "n0nce"})
+	if err == nil {
+		t.Fatal("want the 409")
+	}
+	if len(*calls) != 1 {
+		t.Errorf("calls: %d, want exactly one (no retry of a refused sign-in)", len(*calls))
+	}
+	var base *norbixerr.Error
+	if !stderrors.As(err, &base) || base.Status != http.StatusConflict || base.Code != norbixerr.CodeSocialMergeRequired {
+		t.Fatalf("error %#v", err)
+	}
+
+	merge, ok := MergeRequiredOf(err)
+	if !ok || merge == nil {
+		t.Fatalf("MergeRequiredOf: %v, %#v", ok, merge)
+	}
+	if merge.Provider != "google" || merge.Ticket != "tck_merge_1" || merge.Email != "o***@example.com" || merge.CodeVerifier != "" {
+		t.Errorf("merge %#v", merge)
+	}
+	if !strings.HasPrefix(merge.Message, "This e-mail already has an account") ||
+		!strings.HasPrefix(merge.NextStep, "Ask the person for the password of the existing account (o***@example.com)") {
+		t.Errorf("words %q / %q", merge.Message, merge.NextStep)
+	}
+}
+
+func TestMergeRequiredOfIsFalseForEveryOtherError(t *testing.T) {
+	m, _ := exchangeServerWithStatus(t, http.StatusBadRequest,
+		mergeRefusalBody("CM-ERRORS-MEMBERSHIP-054", "email_in_use", ""))
+	_, refused := m.SignInWithIdToken(context.Background(), "google", IDTokenSignIn{IDToken: "h.p.s"})
+	if refused == nil {
+		t.Fatal("want the 400")
+	}
+	// A 068 with no ticket anywhere (an answer with no error list, only the
+	// top-level code) is not a merge step the app can finish.
+	noTicket := norbixerr.FromBody([]byte(`{"responseStatus":{"errorCode":"CM-ERRORS-MEMBERSHIP-068","message":"Merge."}}`), http.StatusConflict)
+	for name, err := range map[string]error{
+		"email_in_use":  refused,
+		"068 no ticket": noTicket,
+		"plain":         stderrors.New("boom"),
+		"nil":           nil,
+		"sdk code":      norbixerr.New("offline", norbixerr.CodeNetwork),
+	} {
+		if merge, ok := MergeRequiredOf(err); ok || merge != nil {
+			t.Errorf("%s: got %#v, %v", name, merge, ok)
+		}
+		if _, ok := MergeAttemptsLeft(err); ok {
+			t.Errorf("%s: MergeAttemptsLeft must be false", name)
+		}
+	}
+}
+
+func TestMergeAttemptsLeftReadsAWrongPasswordAnswerOfTheMergeRoute(t *testing.T) {
+	m, calls := exchangeServerWithStatus(t, http.StatusUnauthorized,
+		mergeRefusalBody("CM-ERRORS-MEMBERSHIP-069", "wrong_password", `,"AttemptsLeft":"3"`))
+
+	_, err := m.MergeSocialSignIn(context.Background(), "google", MergeSocialSignInInput{
+		Ticket: "tck_merge_1", Password: "wrong", CodeVerifier: testVerifier,
+	})
+	if err == nil {
+		t.Fatal("want the 401")
+	}
+	if len(*calls) != 1 {
+		t.Errorf("calls: %d, want exactly one — a retry would burn a password try", len(*calls))
+	}
+	var auth *norbixerr.AuthenticationError
+	if !stderrors.As(err, &auth) || auth.Base.Code != norbixerr.CodeSocialMergeWrongPassword {
+		t.Fatalf("error %#v", err)
+	}
+	if left, ok := MergeAttemptsLeft(err); !ok || left != 3 {
+		t.Errorf("attempts left: %d, %v; want 3, true", left, ok)
+	}
+	if merge, ok := MergeRequiredOf(err); ok || merge != nil {
+		t.Errorf("a wrong password is not merge_required: %#v", merge)
+	}
+
+	// The fifth wrong password spends the ticket: 0 left.
+	m0, _ := exchangeServerWithStatus(t, http.StatusUnauthorized,
+		mergeRefusalBody("CM-ERRORS-MEMBERSHIP-069", "wrong_password", `,"AttemptsLeft":"0"`))
+	_, err = m0.MergeSocialSignIn(context.Background(), "google", MergeSocialSignInInput{Ticket: "tck_merge_1", Password: "wrong"})
+	if left, ok := MergeAttemptsLeft(err); !ok || left != 0 {
+		t.Errorf("attempts left: %d, %v; want 0, true", left, ok)
+	}
+}
+
+func TestMergeSocialSignInSurfacesATicketInvalidRefusal(t *testing.T) {
+	m, _ := exchangeServerWithStatus(t, http.StatusBadRequest,
+		mergeRefusalBody("CM-ERRORS-MEMBERSHIP-070", "ticket_invalid", ""))
+
+	_, err := m.MergeSocialSignIn(context.Background(), "google", MergeSocialSignInInput{Ticket: "spent", Password: "book-club-1"})
+	var base *norbixerr.Error
+	if !stderrors.As(err, &base) || base.Code != norbixerr.CodeSocialMergeTicketInvalid || base.Status != http.StatusBadRequest {
+		t.Fatalf("error %#v", err)
+	}
+	if base.Errors[0].Context["Reason"] != "ticket_invalid" {
+		t.Errorf("context %#v", base.Errors[0].Context)
 	}
 }

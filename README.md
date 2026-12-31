@@ -528,6 +528,81 @@ http.HandleFunc("/oauth/callback", func(w http.ResponseWriter, r *http.Request) 
   the gateway refuses an old token on any route, and the exchange is how a
   user signs in again.
 
+#### The merge step: a password account with the same e-mail
+
+A person signs up with e-mail + password in a project that does not verify
+e-mails, then presses "Continue with Google" with the same e-mail. Instead of
+the dead end `email_in_use`, a trusted provider (Google, Apple, Facebook,
+GitHub) gets `merge_required` with a short-lived **ticket** (5 minutes, 5
+password tries). The app asks for the existing account's password once and
+calls `MergeSocialSignIn`: the e-mail is marked verified, the provider is
+linked and the person is signed in with the same token as the exchange.
+
+On the web the return page gets `?error=merge_required&provider=google&ticket=…&email=o%2A%2A%2A%40example.com`
+(no code). `CompleteSocialSignIn` makes no call and hands the kept PKCE
+verifier back in `res.Merge`:
+
+```go
+// GET /oauth/callback — the return page, as above, plus the merge step.
+res, err := m.CompleteSocialSignIn(r.Context(), r.URL.RawQuery, verifier, "")
+if err == nil && res.MergeRequired() {
+	// res.Merge: Provider, Ticket, Email (masked, "o***@example.com"), CodeVerifier (the one you kept).
+	// Keep ticket + verifier in your own session, never in a URL; show a password form with res.Merge.Email.
+	session(r).Set("norbix_merge", res.Merge)
+	http.Redirect(w, r, "/login/merge", http.StatusFound)
+	return
+}
+
+// POST /login/merge — the person typed the password of the existing account.
+merge := session(r).Get("norbix_merge").(*api.SocialMergeRequired) // keep it: the ticket allows 5 tries
+token, err := m.MergeSocialSignIn(r.Context(), merge.Provider, api.MergeSocialSignInInput{
+	Ticket:       merge.Ticket,
+	Password:     r.FormValue("password"),
+	CodeVerifier: merge.CodeVerifier, // "" for a native ID-token sign-in
+})
+if left, wrong := api.MergeAttemptsLeft(err); wrong {
+	// CM-ERRORS-MEMBERSHIP-069: wrong password, `left` tries on this ticket.
+	if left == 0 {
+		session(r).Delete("norbix_merge") // the ticket is spent: start the sign-in again
+	}
+	http.Redirect(w, r, "/login/merge?wrong=1", http.StatusFound)
+	return
+}
+if err != nil { // -070 ticket invalid (start again), -054 locked / blocked
+	session(r).Delete("norbix_merge")
+	http.Redirect(w, r, "/login?error=merge_failed", http.StatusFound)
+	return
+}
+session(r).Delete("norbix_merge")
+// token.BearerToken, token.UserId, token.DisplayName — the person is signed in; both ways work from now on.
+```
+
+On a phone the ID-token route answers HTTP 409 `CM-ERRORS-MEMBERSHIP-068`
+(`context`: `Reason` `merge_required`, `Provider`, `Email`, `Ticket`,
+`NextStep`); `api.MergeRequiredOf(err)` reads it:
+
+```go
+token, err := m.SignInWithIdToken(ctx, "google", api.IDTokenSignIn{IDToken: idToken, RawNonce: nonce.Raw})
+if merge, ok := api.MergeRequiredOf(err); ok {
+	// ask the phone for the password of merge.Email, then:
+	token, err = m.MergeSocialSignIn(ctx, merge.Provider, api.MergeSocialSignInInput{Ticket: merge.Ticket, Password: password})
+}
+```
+
+- `MergeSocialSignIn(ctx, provider, api.MergeSocialSignInInput{Ticket, Password, CodeVerifier, Mode})`
+  → `*dtos.SocialSignInTokenResponse`. Sends no credentials. `CodeVerifier`
+  is required when the web start had a `codeChallenge` and must be left `""`
+  for an ID-token sign-in; `Mode` is `""`/`token`, `session` or
+  `browserSession`, as on the exchange. The SDK never keeps the password.
+- Errors (`*errors.Error`, constants in `norbix/errors`):
+  `CodeSocialMergeWrongPassword` (401, `-069`; `api.MergeAttemptsLeft(err)`
+  gives the tries left, each one also counts toward the account's lockout),
+  `CodeSocialMergeTicketInvalid` (400, `-070`: unknown, spent, expired,
+  another provider, or a wrong / missing verifier — start the sign-in again),
+  `-054` (`account_locked`, `user_blocked`), `-065` (bad mode; the ticket is
+  not touched). Every one carries `context.Reason` and `context.NextStep`.
+- An older gateway has no merge route (404) and still answers `email_in_use`.
+
 #### The redirect URI to register at the provider
 
 Register the callback Norbix shows, not your return page, in the provider's
@@ -551,7 +626,8 @@ environment's URI.
 #### Errors
 
 On the return page (`error=`): `access_denied` (or another provider error),
-`email_in_use`, `invite_only`, `user_blocked`, `state_mismatch` (the return
+`email_in_use`, `merge_required` (with `ticket=` and `email=`: the merge step,
+above), `invite_only`, `user_blocked`, `state_mismatch` (the return
 came back in another browser, or the cookie was lost),
 `return_url_not_allowed`, `provider_not_available`,
 `integration_not_configured`, `provider_error`, `account_not_ready`,
@@ -563,7 +639,11 @@ not a 43-character S256).
 
 From the exchange: `CM-ERRORS-MEMBERSHIP-051` (code used, expired or
 unknown), `-058` (PKCE: `context.Reason` `verifier_missing`, `verifier_wrong`
-or `challenge_missing`; the code is used up — start again). From the link:
+or `challenge_missing`; the code is used up — start again). From the
+ID-token route: `-068` (409, the merge step: `context.Ticket`, `Provider`,
+`Email`; a web sign-in gets `error=merge_required` on the return page
+instead). From the merge: `-069` (401, wrong password,
+`context.AttemptsLeft`), `-070` (400, ticket invalid). From the link:
 `-055` (409, the provider account belongs to another user), `-056` (403, not
 yourself).
 
@@ -619,7 +699,9 @@ token, err := client.API.Membership.SignInWithIdToken(ctx, "apple", api.IDTokenS
   same route without the typed input.
 - Errors (`*errors.Error`): `CM-ERRORS-MEMBERSHIP-063` (token refused,
   `meta.Reason`), `-049` (provider not offered), `-054` (refused:
-  `email_in_use`, `invite_only`, …).
+  `email_in_use`, `invite_only`, …), `-068` (409, `merge_required`: the
+  e-mail belongs to an unverified password account — `api.MergeRequiredOf(err)`
+  gives the ticket; see "The merge step" above).
 
 ### Database: nested fields, expanded references, files by id
 

@@ -3171,6 +3171,20 @@ type SignInWithSocialIdTokenRequest struct {
 	Mode        string `json:"mode,omitempty"`
 }
 
+// MergeSocialSignInRequest DTO.
+//
+// Hand-added ahead of the generator (gateway branch feat/social-merge-step,
+// POST /{version}/membership/auth/social/{Provider}/merge); the next run of
+// the generator gives the same type.
+type MergeSocialSignInRequest struct {
+	CodeMashRequestBase
+	Provider     string `json:"provider,omitempty"`
+	Ticket       string `json:"ticket,omitempty"`
+	Password     string `json:"password,omitempty"`
+	CodeVerifier string `json:"codeVerifier,omitempty"`
+	Mode         string `json:"mode,omitempty"`
+}
+
 // UnblockUserRequest DTO.
 type UnblockUserRequest struct {
 	CodeMashRequestBase

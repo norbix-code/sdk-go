@@ -71,6 +71,7 @@ func apiMembershipCases() []apiMembershipCase {
 		"codeChallenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"}
 	exchange := map[string]any{"code": "one_time", "codeVerifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"}
 	idToken := map[string]any{"idToken": "h.p.s", "rawNonce": "n0nce", "givenName": "Ana", "familyName": "Berg"}
+	mergeSocial := map[string]any{"ticket": "tck_1", "password": "S3cret-pass!", "codeVerifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"}
 	tag := map[string]any{"subscribed": true}
 	mapAuth := map[string]any{"authId": amAuth, "databaseIntegrationId": amDb}
 	setRoles := map[string]any{"roles": []any{"Editor", "User"}}
@@ -207,6 +208,13 @@ func apiMembershipCases() []apiMembershipCase {
 			func(ctx context.Context, m *MembershipModule) error {
 				return m.SignInWithSocialIdToken(ctx, "apple", idToken, nil)
 			}},
+		{"MergeSocialSignIn", http.MethodPost, "/v2/membership/auth/social/google/merge", nil, mergeSocial,
+			func(ctx context.Context, m *MembershipModule) error {
+				_, err := m.MergeSocialSignIn(ctx, "google", MergeSocialSignInInput{
+					Ticket: "tck_1", Password: "S3cret-pass!", CodeVerifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+				})
+				return err
+			}},
 		{"SetContactTagSubscription", http.MethodPut, "/v2/membership/users/" + amContact + "/marketing-state/Email/Marketing/tags/news", nil, tag,
 			func(ctx context.Context, m *MembershipModule) error {
 				return m.SetContactTagSubscription(ctx, amContact, "Email", "Marketing", "news", tag, nil)
@@ -293,7 +301,7 @@ func apiMembershipCases() []apiMembershipCase {
 }
 
 // Calls that must go out with no credentials at all, though the client has a key.
-var noCredentialRoutes = map[string]struct{}{"ExchangeSocialSignInCode": {}, "SignInWithSocialIdToken": {}}
+var noCredentialRoutes = map[string]struct{}{"ExchangeSocialSignInCode": {}, "SignInWithSocialIdToken": {}, "MergeSocialSignIn": {}}
 
 func TestEveryAPIMembershipRouteHitsTheExpectedRoute(t *testing.T) {
 	for _, c := range apiMembershipCases() {
@@ -379,13 +387,13 @@ func TestEveryAPIMembershipRouteHitsTheExpectedRoute(t *testing.T) {
 }
 
 // Users list 7 + user new 10 + user edit 20 + passkey & user-auth 19 + social
-// sign-in and link 3 (exchange, ID token, link start; link finish is in user
-// edit) +
+// sign-in and link 4 (exchange, ID token, merge, link start; link finish is in
+// user edit) +
 // password sign-up e-mail verification 2 (confirm, resend).
 // An API membership route added to a screen changes this count, so it cannot
 // arrive untested.
 func TestAPIMembershipRouteSurfaceSize(t *testing.T) {
-	const want = 7 + 10 + 20 + 19 + 3 + 2
+	const want = 7 + 10 + 20 + 19 + 4 + 2
 	if got := len(apiMembershipCases()); got != want {
 		t.Errorf("api membership route count: got %d want %d", got, want)
 	}
